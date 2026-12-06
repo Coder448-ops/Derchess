@@ -1,0 +1,37 @@
+{
+  "name": "derchess",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Derchess \u2014 a complete online chess platform",
+  "scripts": {
+    "dev": "node scripts/build-server.mjs && node server.js",
+    "build": "next build",
+    "start": "node scripts/build-server.mjs && node server.js",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "seed": "node scripts/build-server.mjs && node .server/seed.js",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "chess.js": "1.4.0",
+    "framer-motion": "^11.18.2",
+    "lucide-react": "^0.475.0",
+    "next": "^15.5.4",
+    "react": "^19.1.0",
+    "react-dom": "^19.1.0",
+    "ws": "^8.18.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.13.0",
+    "@types/react": "^19.1.0",
+    "@types/react-dom": "^19.1.0",
+    "@types/ws": "^8.5.14",
+    "autoprefixer": "^10.4.20",
+    "esbuild": "^0.28.2",
+    "postcss": "^8.5.3",
+    "stockfish": "^19.0.1",
+    "tailwindcss": "^3.4.17",
+    "typescript": "^5.7.3",
+    "vitest": "^3.0.5"
+  }
+}
