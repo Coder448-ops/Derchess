@@ -12,6 +12,7 @@ import {
   useRef,
   useState,
 } from "react";
+import { LangProvider } from "@/lib/i18n/provider";
 
 export interface RatingsMap {
   [category: string]: {
@@ -108,9 +109,13 @@ export function Providers({ children }: { children: React.ReactNode }) {
     setToasts((t) => t.filter((x) => x.id !== id));
   }, []);
 
+  const userLang = (user?.settings?.language as string | undefined) ?? null;
+
   return (
-    <AppCtx.Provider value={{ user, loading, refresh, setUser, toast, toasts, dismissToast }}>
-      {children}
-    </AppCtx.Provider>
+    <LangProvider userLang={userLang}>
+      <AppCtx.Provider value={{ user, loading, refresh, setUser, toast, toasts, dismissToast }}>
+        {children}
+      </AppCtx.Provider>
+    </LangProvider>
   );
 }

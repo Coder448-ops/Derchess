@@ -9,6 +9,7 @@ import { Chess } from "chess.js";
 import { ChessBoard } from "@/components/chess/ChessBoard";
 import { PageHeader, Card, Badge, ErrorText, Stat, EmptyState } from "@/components/ui";
 import { useApp } from "@/components/providers";
+import { useLang } from "@/lib/i18n/provider";
 import { Search, BookOpen, ChevronRight, Database } from "lucide-react";
 
 interface Opening {
@@ -43,6 +44,7 @@ function uciToSan(fen: string, uci: string): string {
 }
 
 export default function OpeningsPage() {
+  const { t } = useLang();
   const { user } = useApp();
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<Opening[]>([]);
@@ -91,7 +93,7 @@ export default function OpeningsPage() {
   const openPosition = useCallback(async (eco: string) => {
     setBusy(true);
     try {
-      const res = await fetch(`/api/openings/eco/${eco}`);
+      const res = await fetch(`/api/openings/${encodeURIComponent(eco)}`);
       const json = await res.json();
       if (!json.ok) {
         setError(json.error ?? "Not found.");
@@ -169,8 +171,8 @@ export default function OpeningsPage() {
   return (
     <div>
       <PageHeader
-        title="Opening Explorer"
-        subtitle="Move through positions, see which openings they belong to, and view real statistics from finished games on Derchess."
+        title={t("nav.openings")}
+        subtitle={t("openings.subtitle")}
         actions={
           <div className="flex gap-2">
             <button

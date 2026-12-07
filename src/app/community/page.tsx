@@ -19,6 +19,7 @@ import {
   RatingChip,
   Modal,
 } from "@/components/ui";
+import { useLang } from "@/lib/i18n/provider";
 import {
   Users,
   MessageSquare,
@@ -82,6 +83,7 @@ export default function CommunityPage() {
 }
 
 function CommunityInner() {
+  const { t } = useLang();
   const { user, refresh, toast } = useApp();
   const searchParams = useSearchParams();
   const [tab, setTab] = useState("friends");
@@ -94,8 +96,8 @@ function CommunityInner() {
   return (
     <div>
       <PageHeader
-        title="Community"
-        subtitle="Challenge friends, exchange messages, join clubs and climb the leaderboard."
+        title={t("nav.community")}
+        subtitle={t("community.subtitle")}
       />
       <Tabs
         active={tab}

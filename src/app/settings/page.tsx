@@ -5,8 +5,9 @@
  */
 import { useEffect, useState } from "react";
 import { useApp } from "@/components/providers";
+import { useLang, LANGS } from "@/lib/i18n/provider";
 import { PageHeader, Card, Badge, ErrorText } from "@/components/ui";
-import { Save, Shield, User, Palette, Volume2, MapPin } from "lucide-react";
+import { Save, Shield, User, Palette, Volume2, MapPin, Languages } from "lucide-react";
 
 const BOARD_THEMES = [
   { id: "emerald", name: "Emerald", light: "#e6edea", dark: "#3f7c66" },
@@ -23,6 +24,7 @@ const PIECE_SETS = [
 
 export default function SettingsPage() {
   const { user, refresh, toast } = useApp();
+  const { lang, setLang, t } = useLang();
   const [displayName, setDisplayName] = useState("");
   const [country, setCountry] = useState("");
   const [boardTheme, setBoardTheme] = useState("emerald");
@@ -48,8 +50,8 @@ export default function SettingsPage() {
     setBusy(true);
     setError("");
     try {
-      const res = await fetch("/api/profile", {
-        method: "PUT",
+      const res = await fetch("/api/me", {
+        method: "PATCH",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({
           displayName: displayName.trim(),
@@ -69,7 +71,7 @@ export default function SettingsPage() {
         return;
       }
       await refresh();
-      toast("Settings saved.", "success");
+      toast(t("settings.saved"), "success");
     } catch {
       setError("Could not save settings.");
     } finally {
@@ -80,31 +82,44 @@ export default function SettingsPage() {
   if (!user) {
     return (
       <Card className="text-center py-12 max-w-md mx-auto mt-10">
-        <h1 className="font-display text-2xl mb-2">Settings</h1>
-        <p className="text-ink-500 text-sm mb-5">Sign in to manage your account.</p>
+        <h1 className="font-display text-2xl mb-2">{t("settings.title")}</h1>
+        <p className="text-ink-500 text-sm mb-5">{t("settings.notSignedIn")}</p>
         <a href="/login?next=/settings" className="btn btn-primary">
-          Sign in
+          {t("settings.signIn")}
         </a>
+        <div className="mt-5 flex justify-center">
+          <div className="flex gap-2">
+            {LANGS.map((l) => (
+              <button
+                key={l.id}
+                onClick={() => setLang(l.id)}
+                className={`btn btn-sm ${lang === l.id ? "btn-primary" : "btn-ghost"}`}
+              >
+                {l.flag} · {l.label}
+              </button>
+            ))}
+          </div>
+        </div>
       </Card>
     );
   }
 
   return (
     <div className="max-w-2xl">
-      <PageHeader title="Settings" subtitle="Profile details and board preferences." />
+      <PageHeader title={t("settings.title")} subtitle={t("settings.subtitle")} />
 
       <form onSubmit={save} className="flex flex-col gap-5">
         <Card>
           <h2 className="font-display text-lg flex items-center gap-2 mb-4">
-            <User size={16} className="text-emerald-glow" /> Profile
+            <User size={16} className="text-emerald-glow" /> {t("settings.profile")}
           </h2>
           <div className="grid sm:grid-cols-2 gap-4">
             <div>
-              <label className="label">Username</label>
+              <label className="label">{t("settings.username")}</label>
               <input className="input opacity-70" value={user.username} disabled />
             </div>
             <div>
-              <label className="label">Email</label>
+              <label className="label">{t("settings.email")}</label>
               <input
                 className="input opacity-70"
                 value={(user as { email?: string }).email ?? "—"}
@@ -112,42 +127,42 @@ export default function SettingsPage() {
               />
             </div>
             <div>
-              <label className="label">Display name</label>
+              <label className="label">{t("settings.displayName")}</label>
               <input
                 className="input"
                 value={displayName}
                 onChange={(e) => setDisplayName(e.target.value)}
                 maxLength={60}
-                placeholder="How you appear to others"
+                placeholder={t("settings.displayNameHint")}
               />
             </div>
             <div>
               <label className="label">
                 <MapPin size={11} className="inline mr-1" />
-                Country (optional)
+                {t("settings.country")}
               </label>
               <input
                 className="input"
                 value={country}
-                onChange={(e) => setCountry(e.target.value)}
-                maxLength={56}
-                placeholder="e.g. Uzbekistan"
+                onChange={(e) => setCountry(e.target.value.toUpperCase())}
+                maxLength={2}
+                placeholder={t("settings.countryPlaceholder")}
               />
             </div>
           </div>
           <div className="mt-4 flex items-center gap-2 text-xs text-ink-500">
             <Shield size={13} className="text-emerald-glow shrink-0" />
-            Ratings are calculated server-side and cannot be edited here.
+            {t("settings.ratingNote")}
             {user.isCoach && <Badge tone="gold">Coach account</Badge>}
           </div>
         </Card>
 
         <Card>
           <h2 className="font-display text-lg flex items-center gap-2 mb-4">
-            <Palette size={16} className="text-gold-light" /> Board &amp; pieces
+            <Palette size={16} className="text-gold-light" /> {t("settings.board")}
           </h2>
 
-          <div className="label mb-2">Board theme</div>
+          <div className="label mb-2">{t("settings.boardTheme")}</div>
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 mb-5">
             {BOARD_THEMES.map((t) => (
               <button
@@ -177,7 +192,7 @@ export default function SettingsPage() {
             ))}
           </div>
 
-          <div className="label mb-2">Piece set</div>
+          <div className="label mb-2">{t("settings.pieceSet")}</div>
           <div className="flex gap-2 mb-5">
             {PIECE_SETS.map((s) => (
               <button
@@ -192,7 +207,7 @@ export default function SettingsPage() {
           </div>
 
           <div className="label mb-2 flex items-center gap-1.5">
-            <Volume2 size={12} /> Sounds &amp; coordinates
+            <Volume2 size={12} /> {t("settings.sounds")}
           </div>
           <div className="flex flex-wrap gap-4">
             <label className="flex items-center gap-2 text-sm text-ink-300 cursor-pointer">
@@ -202,7 +217,7 @@ export default function SettingsPage() {
                 onChange={(e) => setSound(e.target.checked)}
                 className="accent-emerald-brand w-4 h-4"
               />
-              Move sounds
+              {t("settings.moveSounds")}
             </label>
             <label className="flex items-center gap-2 text-sm text-ink-300 cursor-pointer">
               <input
@@ -211,8 +226,24 @@ export default function SettingsPage() {
                 onChange={(e) => setCoordinates(e.target.checked)}
                 className="accent-emerald-brand w-4 h-4"
               />
-              Board coordinates
+              {t("settings.coordinates")}
             </label>
+          </div>
+
+          <div className="label mb-2 mt-5 flex items-center gap-1.5">
+            <Languages size={12} /> {t("settings.language")}
+          </div>
+          <div className="flex flex-wrap gap-2">
+            {LANGS.map((l) => (
+              <button
+                key={l.id}
+                type="button"
+                onClick={() => setLang(l.id)}
+                className={`btn btn-sm ${lang === l.id ? "btn-primary" : "btn-ghost"}`}
+              >
+                {l.flag} · {l.label}
+              </button>
+            ))}
           </div>
         </Card>
 
@@ -220,7 +251,7 @@ export default function SettingsPage() {
 
         <div className="flex justify-end">
           <button className="btn btn-primary px-8" disabled={busy}>
-            <Save size={16} /> {busy ? "Saving…" : "Save settings"}
+            <Save size={16} /> {busy ? t("common.saving") : t("common.save")}
           </button>
         </div>
       </form>

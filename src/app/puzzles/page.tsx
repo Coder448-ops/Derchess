@@ -10,6 +10,7 @@ import { Suspense } from "react";
 import { Chess } from "chess.js";
 import { ChessBoard } from "@/components/chess/ChessBoard";
 import { useApp } from "@/components/providers";
+import { useLang } from "@/lib/i18n/provider";
 import { PageHeader, Card, Badge, Stat, Tabs, ErrorText } from "@/components/ui";
 import { playSound } from "@/components/chess/sounds";
 import { Lightbulb, RefreshCw, ChevronRight, Flame, Trophy, XCircle, CheckCircle2 } from "lucide-react";
@@ -46,6 +47,7 @@ function lineSans(fen: string, uciLine: string[]): string[] {
 }
 
 function PuzzleTrainer() {
+  const { t } = useLang();
   const { user, refresh, toast } = useApp();
   const params = useSearchParams();
   const [puzzle, setPuzzle] = useState<Puzzle | null>(null);
@@ -305,8 +307,8 @@ function PuzzleTrainer() {
   return (
     <div>
       <PageHeader
-        title="Puzzles"
-        subtitle="Tactical training rated with Glicko-2 — every solution verified by search."
+        title={t("nav.puzzles")}
+        subtitle={t("puzzles.subtitle")}
         actions={
           <button className="btn btn-ghost" onClick={() => void loadPuzzle({ exclude: puzzle?.id })}>
             <RefreshCw size={15} /> Next puzzle

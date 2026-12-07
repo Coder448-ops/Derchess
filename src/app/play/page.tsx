@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Swords, Bot, CalendarClock, Users, Radio, ChevronRight, Clock } from "lucide-react";
 import { useApp } from "@/components/providers";
+import { useLang } from "@/lib/i18n/provider";
 import { PageHeader, Card, Badge, Tabs, EmptyState } from "@/components/ui";
 import { realtime } from "@/lib/realtime/client";
 import type { ServerMsg } from "@/realtime/protocol";
@@ -31,6 +32,7 @@ const BOT_LEVELS = [
 ];
 
 export default function PlayPage() {
+  const { t } = useLang();
   const { user, toast } = useApp();
   const router = useRouter();
   const [mode, setMode] = useState("live");
@@ -146,11 +148,11 @@ export default function PlayPage() {
   return (
     <div className="max-w-6xl mx-auto">
       <PageHeader
-        title="Play"
+        title={t("nav.play")}
         subtitle={
           user
-            ? `Signed in as ${user.username} — pick a mode and get a game.`
-            : "Play rated games, face the computer, or challenge a friend."
+            ? t("play.subtitleAs", { name: user.username })
+            : t("play.subtitle")
         }
       />
 

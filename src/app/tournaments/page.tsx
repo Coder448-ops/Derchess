@@ -6,6 +6,7 @@
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useApp } from "@/components/providers";
+import { useLang } from "@/lib/i18n/provider";
 import { PageHeader, Card, Badge, Tabs, EmptyState, ErrorText, Modal } from "@/components/ui";
 import {
   Trophy,
@@ -47,6 +48,7 @@ const FORMATS = [
 const TCS = ["1+0", "3+0", "3+2", "5+0", "5+3", "10+0", "15+10"];
 
 export default function TournamentsPage() {
+  const { t } = useLang();
   const { user, toast } = useApp();
   const [status, setStatus] = useState("scheduled");
   const [list, setList] = useState<Tournament[]>([]);
@@ -75,8 +77,8 @@ export default function TournamentsPage() {
   return (
     <div>
       <PageHeader
-        title="Tournaments"
-        subtitle="Arena, Swiss, round-robin and knockout events with live standings."
+        title={t("nav.tournaments")}
+        subtitle={t("tournaments.subtitle")}
         actions={
           <button className="btn btn-primary" onClick={() => setCreateOpen(true)}>
             <Plus size={16} /> Create tournament

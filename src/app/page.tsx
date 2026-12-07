@@ -17,6 +17,7 @@ import {
   Star,
 } from "lucide-react";
 import { useApp } from "@/components/providers";
+import { useLang } from "@/lib/i18n/provider";
 import { Card, Badge, Stat, EmptyState, Avatar, RatingChip } from "@/components/ui";
 import { playSound } from "@/components/chess/sounds";
 
@@ -34,6 +35,7 @@ interface RecentGame {
 
 export default function HomePage() {
   const { user, loading } = useApp();
+  const { t } = useLang();
   const [games, setGames] = useState<RecentGame[]>([]);
   const [tournaments, setTournaments] = useState<Array<Record<string, unknown>>>([]);
   const [friends, setFriends] = useState<Array<{ username: string; isOnline: boolean; rating: number }>>([]);
@@ -83,7 +85,7 @@ export default function HomePage() {
   const recentAch = unlocked.slice(0, 4);
   const onlineFriends = friends.filter((f) => f.isOnline);
   const hour = new Date().getHours();
-  const greeting = hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening";
+  const greeting = hour < 12 ? t("home.morning") : hour < 18 ? t("home.afternoon") : t("home.evening");
 
   return (
     <div className="max-w-[1400px]">
@@ -121,10 +123,10 @@ export default function HomePage() {
               className="btn btn-primary text-[15px] px-7"
               onClick={() => playSound("start")}
             >
-              <Swords size={18} /> Quick Play
+              <Swords size={18} /> {t("home.quickPlay")}
             </Link>
             <Link href="/play?mode=computer" className="btn btn-gold text-[15px] px-7">
-              <Bot size={18} /> Play Computer
+              <Bot size={18} /> {t("home.playComputer")}
             </Link>
           </div>
         </div>
@@ -132,23 +134,23 @@ export default function HomePage() {
 
       {/* stat strip */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-6">
-        <Stat label="Games played" value={stats.games} sub={`${winRate}% win rate`} />
+        <Stat label={t("home.gamesPlayed")} value={stats.games} sub={t("home.winRate", { n: winRate })} />
         <Stat
-          label="Puzzle rating"
+          label={t("home.puzzleRating")}
           value={Math.round(puzzleRating.rating)}
-          sub={`${puzzleRating.games} solved`}
+          sub={t("home.solved", { n: puzzleRating.games })}
           accent="emerald"
         />
         <Stat
-          label="Achievements"
+          label={t("home.achievements")}
           value={unlocked.length}
-          sub={unlocked.length ? `Latest: ${unlocked[0]?.name ?? ""}` : "Win a game to start"}
+          sub={unlocked.length ? `${t("home.latest")}: ${unlocked[0]?.name ?? ""}` : t("home.achievementsSub")}
           accent="gold"
         />
         <Stat
-          label="Training"
+          label={t("home.training")}
           value={lessons.filter((l) => l.completed).length}
-          sub={`of ${lessons.length} lessons done`}
+          sub={t("home.trainingSub", { n: lessons.length })}
         />
       </div>
 
@@ -159,10 +161,10 @@ export default function HomePage() {
           <Card>
             <div className="flex items-center justify-between mb-3">
               <h2 className="font-display text-xl flex items-center gap-2">
-                <Puzzle size={18} className="text-gold-light" /> Daily Puzzle
+                <Puzzle size={18} className="text-gold-light" /> {t("home.dailyPuzzle")}
               </h2>
               <Link href="/puzzles" className="text-sm text-emerald-glow flex items-center gap-1">
-                Solve more <ChevronRight size={14} />
+                {t("home.allPuzzles")} <ChevronRight size={14} />
               </Link>
             </div>
             {dailyPuzzle ? (
@@ -172,7 +174,7 @@ export default function HomePage() {
                     {String(dailyPuzzle.theme)} · {String(dailyPuzzle.difficulty)}
                   </div>
                   <div className="text-xs text-ink-500 mt-0.5">
-                    Rated {Math.round(Number(dailyPuzzle.rating))} — find the best move
+                    {t("home.dailyDesc", { n: Math.round(Number(dailyPuzzle.rating)) })}
                   </div>
                 </div>
                 <Link
@@ -180,11 +182,11 @@ export default function HomePage() {
                   className="btn btn-gold btn-sm"
                   onClick={() => playSound("start")}
                 >
-                  Solve today&apos;s puzzle
+                  {t("home.solveToday")}
                 </Link>
               </div>
             ) : (
-              <p className="text-sm text-ink-500">Puzzles are being generated… refresh shortly.</p>
+              <p className="text-sm text-ink-500">{t("home.noPuzzles")}</p>
             )}
           </Card>
 
@@ -192,19 +194,19 @@ export default function HomePage() {
           <Card>
             <div className="flex items-center justify-between mb-3">
               <h2 className="font-display text-xl flex items-center gap-2">
-                <Activity size={18} className="text-emerald-glow" /> Recent games
+                <Activity size={18} className="text-emerald-glow" /> {t("home.recentGames")}
               </h2>
               <Link href={`/profile/${user.username}`} className="text-sm text-emerald-glow flex items-center gap-1">
-                All games <ChevronRight size={14} />
+                {t("home.allGames")} <ChevronRight size={14} />
               </Link>
             </div>
             {games.length === 0 ? (
               <EmptyState
-                title="No games yet"
-                body="Your first game is one click away — play a rated match or face the computer."
+                title={t("home.noGames")}
+                body={t("home.noGamesBody")}
                 action={
                   <Link href="/play" className="btn btn-primary">
-                    <Swords size={16} /> Play now
+                    <Swords size={16} /> {t("home.playNow")}
                   </Link>
                 }
               />
@@ -235,7 +237,7 @@ export default function HomePage() {
                         </span>
                         <span className="flex-1 min-w-0 text-sm">
                           <span className="text-white">
-                            {isWhite ? "vs " : "vs "}
+                            {t("home.vs")}{" "}
                             {isWhite ? g.black.username : g.white.username}
                           </span>
                           <span className="text-ink-500 ml-2 text-xs">
@@ -255,10 +257,10 @@ export default function HomePage() {
           <Card>
             <div className="flex items-center justify-between mb-3">
               <h2 className="font-display text-xl flex items-center gap-2">
-                <BookOpen size={18} className="text-sky-300" /> Recommended lessons
+                <BookOpen size={18} className="text-sky-300" /> {t("home.recommendedLessons")}
               </h2>
               <Link href="/learn" className="text-sm text-emerald-glow flex items-center gap-1">
-                Academy <ChevronRight size={14} />
+                {t("home.academy")} <ChevronRight size={14} />
               </Link>
             </div>
             <div className="grid sm:grid-cols-3 gap-3">
@@ -291,17 +293,16 @@ export default function HomePage() {
           <Card>
             <div className="flex items-center justify-between mb-3">
               <h2 className="font-display text-lg flex items-center gap-2">
-                <Users size={17} className="text-emerald-glow" /> Friends
+                <Users size={17} className="text-emerald-glow" /> {t("home.friends")}
               </h2>
-              <span className="text-xs text-ink-500">{onlineFriends.length} online</span>
+              <span className="text-xs text-ink-500">{t("home.onlineNow", { n: onlineFriends.length })}</span>
             </div>
             {friends.length === 0 ? (
               <p className="text-sm text-ink-500">
-                No friends yet —{" "}
+                {t("home.noFriends")}{" "}
                 <Link href="/community" className="text-emerald-glow underline">
-                  find players
+                  {t("home.findPlayers")}
                 </Link>
-                .
               </p>
             ) : (
               <ul className="flex flex-col gap-2">
@@ -327,19 +328,18 @@ export default function HomePage() {
           <Card>
             <div className="flex items-center justify-between mb-3">
               <h2 className="font-display text-lg flex items-center gap-2">
-                <Trophy size={17} className="text-gold-light" /> Upcoming tournaments
+                <Trophy size={17} className="text-gold-light" /> {t("home.upcoming")}
               </h2>
               <Link href="/tournaments" className="text-xs text-emerald-glow">
-                All
+                {t("home.all")}
               </Link>
             </div>
             {tournaments.length === 0 ? (
               <p className="text-sm text-ink-500">
-                Nothing scheduled —{" "}
+                {t("home.noUpcoming")}{" "}
                 <Link href="/tournaments" className="text-emerald-glow underline">
-                  create one
+                  {t("home.createOne")}
                 </Link>
-                .
               </p>
             ) : (
               <ul className="flex flex-col gap-2">
@@ -371,12 +371,12 @@ export default function HomePage() {
           <Card>
             <div className="flex items-center justify-between mb-3">
               <h2 className="font-display text-lg flex items-center gap-2">
-                <Star size={17} className="text-gold-light" /> Achievements
+                <Star size={17} className="text-gold-light" /> {t("home.achievementsTitle")}
               </h2>
             </div>
             {recentAch.length === 0 ? (
               <p className="text-sm text-ink-500 flex items-center gap-2">
-                <Flame size={14} /> Play, solve and learn to unlock badges.
+                <Flame size={14} /> {t("home.achievementsEmpty")}
               </p>
             ) : (
               <ul className="flex flex-col gap-2">
@@ -411,6 +411,7 @@ function GuestHome({
   lessons: Array<Record<string, unknown>>;
   tournaments: Array<Record<string, unknown>>;
 }) {
+  const { t } = useLang();
   return (
     <div>
       <div className="panel p-8 sm:p-14 text-center relative overflow-hidden mb-8">
@@ -420,21 +421,18 @@ function GuestHome({
         }} />
         <div className="relative">
           <h1 className="font-display text-4xl sm:text-6xl text-white leading-tight">
-            Chess, played <span className="text-emerald-glow">seriously</span>.
+            {t("home.guestTitle")}
           </h1>
-          <p className="text-ink-500 text-lg mt-4 max-w-2xl mx-auto">
-            Live games with real clocks, Stockfish analysis, tactical puzzles, interactive lessons
-            and tournaments — a complete chess platform, free to join.
-          </p>
+          <p className="text-ink-500 text-lg mt-4 max-w-2xl mx-auto">{t("home.guestSub")}</p>
           <div className="flex flex-wrap gap-3 justify-center mt-8">
             <Link href="/register" className="btn btn-primary text-[15px] px-8">
-              Create free account
+              {t("home.createFree")}
             </Link>
             <Link href="/login" className="btn btn-ghost text-[15px] px-8">
-              Sign in
+              {t("shell.signIn")}
             </Link>
             <Link href="/puzzles" className="btn btn-ghost text-[15px] px-8">
-              <Puzzle size={17} /> Try a puzzle
+              <Puzzle size={17} /> {t("home.tryPuzzle")}
             </Link>
           </div>
         </div>
@@ -443,24 +441,18 @@ function GuestHome({
       <div className="grid sm:grid-cols-3 gap-5 mb-8">
         <Card>
           <Swords size={22} className="text-emerald-glow mb-3" />
-          <h3 className="font-display text-lg text-white">Real-time play</h3>
-          <p className="text-ink-500 text-sm mt-1.5">
-            Bullet to rapid with server-authoritative clocks, matchmaking, draw offers and takebacks.
-          </p>
+          <h3 className="font-display text-lg text-white">{t("home.feature1Title")}</h3>
+          <p className="text-ink-500 text-sm mt-1.5">{t("home.feature1Body")}</p>
         </Card>
         <Card>
           <Activity size={22} className="text-gold-light mb-3" />
-          <h3 className="font-display text-lg text-white">Stockfish analysis</h3>
-          <p className="text-ink-500 text-sm mt-1.5">
-            Evaluate any game move-by-move in your browser — blunders, best moves and accuracy.
-          </p>
+          <h3 className="font-display text-lg text-white">{t("home.feature2Title")}</h3>
+          <p className="text-ink-500 text-sm mt-1.5">{t("home.feature2Body")}</p>
         </Card>
         <Card>
           <BookOpen size={22} className="text-sky-300 mb-3" />
-          <h3 className="font-display text-lg text-white">Learn &amp; improve</h3>
-          <p className="text-ink-500 text-sm mt-1.5">
-            Interactive lessons from beginner to advanced, rated puzzles and opening explorer.
-          </p>
+          <h3 className="font-display text-lg text-white">{t("home.feature3Title")}</h3>
+          <p className="text-ink-500 text-sm mt-1.5">{t("home.feature3Body")}</p>
         </Card>
       </div>
 
@@ -468,10 +460,10 @@ function GuestHome({
         <Card>
           <div className="flex items-center justify-between mb-3">
             <h2 className="font-display text-xl flex items-center gap-2">
-              <Puzzle size={18} className="text-gold-light" /> Daily puzzle
+              <Puzzle size={18} className="text-gold-light" /> {t("home.dailyPuzzle")}
             </h2>
             <Link href="/puzzles" className="text-sm text-emerald-glow">
-              All puzzles →
+              {t("home.allPuzzles")}
             </Link>
           </div>
           {dailyPuzzle ? (
@@ -480,7 +472,7 @@ function GuestHome({
                 {String(dailyPuzzle.theme)} · rated {Math.round(Number(dailyPuzzle.rating))}
               </span>
               <Link href={`/puzzles?daily=${dailyPuzzle.id}`} className="btn btn-gold btn-sm">
-                Solve
+                {t("common.play")}
               </Link>
             </div>
           ) : (
@@ -490,10 +482,10 @@ function GuestHome({
         <Card>
           <div className="flex items-center justify-between mb-3">
             <h2 className="font-display text-xl flex items-center gap-2">
-              <Trophy size={18} className="text-gold-light" /> Tournaments
+              <Trophy size={18} className="text-gold-light" /> {t("nav.tournaments")}
             </h2>
             <Link href="/tournaments" className="text-sm text-emerald-glow">
-              All →
+              {t("home.all")} →
             </Link>
           </div>
           {tournaments.length > 0 ? (
@@ -506,7 +498,7 @@ function GuestHome({
               ))}
             </ul>
           ) : (
-            <p className="text-sm text-ink-500">No tournaments scheduled right now.</p>
+            <p className="text-sm text-ink-500">{t("home.noUpcoming")}</p>
           )}
           <div className="mt-4 grid grid-cols-3 gap-2 text-center">
             {lessons.slice(0, 3).map((l) => (

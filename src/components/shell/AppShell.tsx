@@ -21,27 +21,86 @@ import {
   LogOut,
   MessageCircle,
   Zap,
+  Languages,
+  Check,
 } from "lucide-react";
 import { useApp } from "@/components/providers";
+import { useLang, LANGS, type TranslationKey } from "@/lib/i18n/provider";
 
-const NAV = [
-  { href: "/", label: "Home", icon: Home },
-  { href: "/play", label: "Play", icon: Swords },
-  { href: "/puzzles", label: "Puzzles", icon: Puzzle },
-  { href: "/learn", label: "Learn", icon: BookOpen },
-  { href: "/analysis", label: "Analysis", icon: Activity },
-  { href: "/openings", label: "Openings", icon: Compass },
-  { href: "/tournaments", label: "Tournaments", icon: Trophy },
-  { href: "/watch", label: "Watch", icon: Eye },
-  { href: "/community", label: "Community", icon: Users },
+const NAV: Array<{ href: string; labelKey: TranslationKey; icon: typeof Home }> = [
+  { href: "/", labelKey: "nav.home", icon: Home },
+  { href: "/play", labelKey: "nav.play", icon: Swords },
+  { href: "/puzzles", labelKey: "nav.puzzles", icon: Puzzle },
+  { href: "/learn", labelKey: "nav.learn", icon: BookOpen },
+  { href: "/analysis", labelKey: "nav.analysis", icon: Activity },
+  { href: "/openings", labelKey: "nav.openings", icon: Compass },
+  { href: "/tournaments", labelKey: "nav.tournaments", icon: Trophy },
+  { href: "/watch", labelKey: "nav.watch", icon: Eye },
+  { href: "/community", labelKey: "nav.community", icon: Users },
 ];
 
-const BOTTOM_NAV = [
-  { href: "/", label: "Home", icon: Home },
-  { href: "/play", label: "Play", icon: Swords },
-  { href: "/puzzles", label: "Puzzles", icon: Puzzle },
-  { href: "/learn", label: "Learn", icon: BookOpen },
+const BOTTOM_NAV: Array<{ href: string; labelKey: TranslationKey; icon: typeof Home }> = [
+  { href: "/", labelKey: "nav.home", icon: Home },
+  { href: "/play", labelKey: "nav.play", icon: Swords },
+  { href: "/puzzles", labelKey: "nav.puzzles", icon: Puzzle },
+  { href: "/learn", labelKey: "nav.learn", icon: BookOpen },
 ];
+
+function LanguageSwitcher({ drop = "down" }: { drop?: "up" | "down" }) {
+  const { lang, setLang, t } = useLang();
+  const [open, setOpen] = useState(false);
+  const current = LANGS.find((l) => l.id === lang);
+  return (
+    <div className="relative">
+      {open && (
+        <button
+          className="fixed inset-0 z-40 cursor-default"
+          aria-hidden
+          onClick={() => setOpen(false)}
+          tabIndex={-1}
+        />
+      )}
+      <button
+        onClick={() => setOpen((v) => !v)}
+        className={`flex items-center gap-1.5 px-2.5 py-2 rounded-lg bg-ink-850 border border-ink-700 hover:border-ink-600 transition-colors text-ink-300 hover:text-white ${open ? "border-ink-600" : ""}`}
+        aria-label={t("shell.language")}
+        title={t("shell.language")}
+      >
+        <Languages size={16} />
+        <span className="text-[11px] font-bold tracking-wide">{current?.flag ?? "EN"}</span>
+      </button>
+      {open && (
+        <div
+          className={`absolute right-0 z-50 panel p-1.5 w-[168px] animate-fade-up ${
+            drop === "down" ? "top-full mt-2" : "bottom-full mb-2"
+          }`}
+        >
+          <div className="px-2.5 py-1 text-[10px] font-semibold uppercase tracking-widest text-ink-500">
+            {t("shell.language")}
+          </div>
+          {LANGS.map((l) => (
+            <button
+              key={l.id}
+              onClick={() => {
+                setLang(l.id);
+                setOpen(false);
+              }}
+              className={`w-full flex items-center gap-2.5 px-2.5 py-2 rounded-md text-sm transition-colors ${
+                lang === l.id
+                  ? "bg-emerald-brand/12 text-emerald-glow"
+                  : "text-ink-300 hover:bg-white/[0.06] hover:text-white"
+              }`}
+            >
+              <span className="w-6 text-[10px] font-bold text-ink-500">{l.flag}</span>
+              <span className="text-left">{l.label}</span>
+              {lang === l.id && <Check size={14} className="ml-auto" />}
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
 
 function Avatar({ name, size = 32 }: { name: string; size?: number }) {
   const initials = (name || "?").slice(0, 2).toUpperCase();
@@ -65,6 +124,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
   const { user, loading, refresh, toast } = useApp();
+  const { t } = useLang();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [notifOpen, setNotifOpen] = useState(false);
@@ -115,7 +175,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   async function logout() {
     await fetch("/api/auth/logout", { method: "POST" });
     await refresh();
-    toast("Signed out.", "success");
+    toast(t("shell.signedOut"), "success");
     router.push("/");
   }
 
@@ -147,7 +207,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               }`}
             >
               <Icon size={18} strokeWidth={active ? 2.4 : 2} />
-              {item.label}
+              {t(item.labelKey)}
             </Link>
           );
         })}
@@ -175,19 +235,25 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   href={`/profile/${user.username}`}
                   className="flex items-center gap-2 px-3 py-2 rounded-md text-sm hover:bg-white/[0.06]"
                 >
-                  <User size={15} /> Profile
+                  <User size={15} /> {t("shell.profile")}
                 </Link>
                 <Link
                   href="/settings"
                   className="flex items-center gap-2 px-3 py-2 rounded-md text-sm hover:bg-white/[0.06]"
                 >
-                  <Settings size={15} /> Settings
+                  <Settings size={15} /> {t("shell.settings")}
                 </Link>
+                <div className="flex items-center gap-2 px-3 py-2 rounded-md text-sm text-ink-500">
+                  <Languages size={15} /> {t("shell.language")}
+                  <span className="ml-auto">
+                    <LanguageSwitcher drop="up" />
+                  </span>
+                </div>
                 <button
                   onClick={logout}
                   className="w-full flex items-center gap-2 px-3 py-2 rounded-md text-sm text-red-300 hover:bg-red-500/10"
                 >
-                  <LogOut size={15} /> Sign out
+                  <LogOut size={15} /> {t("shell.logout")}
                 </button>
               </div>
             )}
@@ -195,17 +261,17 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         ) : (
           <div className="flex flex-col gap-2">
             <Link href="/login" className="btn btn-ghost w-full">
-              Sign in
+              {t("shell.signIn")}
             </Link>
             <Link href="/register" className="btn btn-primary w-full">
-              Create account
+              {t("shell.signUp")}
             </Link>
           </div>
         )}
         {online != null && (
           <div className="mt-2 px-2 text-[11px] text-ink-500 flex items-center gap-1.5">
             <span className="w-1.5 h-1.5 rounded-full bg-emerald-glow animate-pulse-soft" />
-            {online} online now
+            {t("shell.online", { n: online })}
           </div>
         )}
       </div>
@@ -232,8 +298,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           Der<span className="text-gold-brand">chess</span>
         </Link>
         <div className="flex-1" />
+        <LanguageSwitcher />
         {user && (
-          <Link href="/community?tab=messages" className="p-2 relative" aria-label="Messages">
+          <Link href="/community?tab=messages" className="p-2 relative" aria-label={t("shell.messages")}>
             <MessageCircle size={20} />
             {(user.unreadMessages ?? 0) > 0 && (
               <span className="absolute top-1 right-1 min-w-4 h-4 px-1 rounded-full bg-emerald-brand text-[10px] font-bold text-black flex items-center justify-center">
@@ -245,7 +312,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         <button
           onClick={() => setNotifOpen((v) => !v)}
           className="p-2 relative"
-          aria-label="Notifications"
+          aria-label={t("shell.notifications")}
         >
           <Bell size={20} />
           {user && (user.unreadNotifications ?? 0) > 0 && (
@@ -260,7 +327,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </Link>
         ) : (
           <Link href="/login" className="btn btn-sm btn-primary">
-            Sign in
+            {t("shell.signIn")}
           </Link>
         )}
       </header>
@@ -286,10 +353,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       {notifOpen && user && (
         <div className="fixed right-4 top-16 z-50 panel w-[320px] max-h-[70vh] overflow-y-auto scroll-thin p-2 animate-fade-up">
           <div className="px-2 py-1.5 text-xs font-semibold text-ink-500 uppercase tracking-wide">
-            Notifications
+            {t("shell.notifications")}
           </div>
           {notifications.length === 0 && (
-            <div className="px-3 py-6 text-sm text-ink-500 text-center">Nothing yet.</div>
+            <div className="px-3 py-6 text-sm text-ink-500 text-center">{t("shell.notifEmpty")}</div>
           )}
           {notifications.map((n, i) => (
             <Link
@@ -306,10 +373,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
       {/* Desktop top-right controls */}
       <div className="hidden lg:flex fixed top-4 right-5 z-40 items-center gap-2">
+        <LanguageSwitcher />
         <button
           onClick={() => setNotifOpen((v) => !v)}
           className="relative p-2.5 rounded-lg bg-ink-850 border border-ink-700 hover:border-ink-600 transition-colors"
-          aria-label="Notifications"
+          aria-label={t("shell.notifications")}
         >
           <Bell size={17} />
           {user && (user.unreadNotifications ?? 0) > 0 && (
@@ -322,7 +390,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           <Link
             href="/community?tab=messages"
             className="relative p-2.5 rounded-lg bg-ink-850 border border-ink-700 hover:border-ink-600 transition-colors"
-            aria-label="Messages"
+            aria-label={t("shell.messages")}
           >
             <MessageCircle size={17} />
             {(user.unreadMessages ?? 0) > 0 && (
@@ -339,7 +407,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         <div className={bare ? "" : "px-4 sm:px-6 lg:px-8 py-6 max-w-[1400px] mx-auto"}>
           {loading ? (
             <div className="flex items-center justify-center min-h-[50vh] text-ink-500 text-sm">
-              Loading…
+              {t("common.loading")}
             </div>
           ) : (
             children
@@ -362,7 +430,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 }`}
               >
                 <Icon size={19} strokeWidth={active ? 2.4 : 2} />
-                {item.label}
+                {t(item.labelKey)}
               </Link>
             );
           })}
@@ -371,7 +439,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             className="flex flex-col items-center justify-center gap-0.5 py-2.5 text-[10.5px] text-ink-500"
           >
             <Menu size={19} />
-            More
+            {t("shell.menu")}
           </button>
         </nav>
       )}

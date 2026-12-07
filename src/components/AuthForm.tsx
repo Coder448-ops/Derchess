@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useState, useEffect } from "react";
 import { useApp } from "@/components/providers";
+import { useLang } from "@/lib/i18n/provider";
 import { ErrorText } from "@/components/ui";
 import { Zap } from "lucide-react";
 
@@ -48,6 +49,7 @@ export function LoginForm() {
   const router = useRouter();
   const search = useSearchParams();
   const { refresh, toast } = useApp();
+  const { t } = useLang();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
@@ -64,28 +66,28 @@ export function LoginForm() {
       return;
     }
     await refresh();
-    toast("Welcome back!", "success");
+    toast(t("auth.welcomeBack"), "success");
     router.push(search.get("next") || "/");
   }
 
   return (
-    <AuthShell title="Sign in" subtitle="Continue to your games, puzzles and training.">
+    <AuthShell title={t("auth.signIn")} subtitle={t("auth.signInSub")}>
       <form onSubmit={submit} className="flex flex-col gap-4">
         <ErrorText>{error}</ErrorText>
         <label className="block">
-          <span className="text-xs font-semibold text-ink-500 uppercase tracking-wide">Email</span>
+          <span className="text-xs font-semibold text-ink-500 uppercase tracking-wide">{t("auth.email")}</span>
           <input
             className="input mt-1.5"
             type="email"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
-            placeholder="you@example.com"
+            placeholder={t("auth.emailPlaceholder")}
             required
             autoComplete="email"
           />
         </label>
         <label className="block">
-          <span className="text-xs font-semibold text-ink-500 uppercase tracking-wide">Password</span>
+          <span className="text-xs font-semibold text-ink-500 uppercase tracking-wide">{t("auth.password")}</span>
           <input
             className="input mt-1.5"
             type="password"
@@ -97,14 +99,14 @@ export function LoginForm() {
           />
         </label>
         <button className="btn btn-primary w-full" disabled={busy}>
-          {busy ? "Signing in…" : "Sign in"}
+          {busy ? t("auth.signingIn") : t("auth.signIn")}
         </button>
         <div className="flex justify-between text-sm">
           <Link href="/forgot-password" className="text-ink-500 hover:text-emerald-glow">
-            Forgot password?
+            {t("auth.forgot")}
           </Link>
           <Link href="/register" className="text-emerald-glow hover:underline">
-            Create account
+            {t("auth.createAccount")}
           </Link>
         </div>
       </form>
@@ -115,6 +117,7 @@ export function LoginForm() {
 export function RegisterForm() {
   const router = useRouter();
   const { refresh, toast } = useApp();
+  const { t } = useLang();
   const [email, setEmail] = useState("");
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
@@ -132,62 +135,62 @@ export function RegisterForm() {
       return;
     }
     await refresh();
-    toast("Account created — welcome to Derchess!", "success");
+    toast(t("auth.accountCreated"), "success");
     const verifyUrl = res.data?.verifyUrl as string | undefined;
     router.push(verifyUrl ? verifyUrl : "/");
   }
 
   return (
-    <AuthShell title="Create your account" subtitle="Free forever. Play, learn and improve.">
+    <AuthShell title={t("auth.signUp")} subtitle={t("auth.signUpSub")}>
       <form onSubmit={submit} className="flex flex-col gap-4">
         <ErrorText>{error}</ErrorText>
         <label className="block">
-          <span className="text-xs font-semibold text-ink-500 uppercase tracking-wide">Username</span>
+          <span className="text-xs font-semibold text-ink-500 uppercase tracking-wide">{t("auth.username")}</span>
           <input
             className="input mt-1.5"
             value={username}
             onChange={(e) => setUsername(e.target.value)}
-            placeholder="e.g. tactical_tom"
+            placeholder={t("auth.usernamePlaceholder")}
             required
             minLength={3}
             maxLength={20}
             pattern="[a-zA-Z0-9_]+"
-            title="Letters, numbers and underscore only"
+            title={t("auth.usernameHint")}
             autoComplete="username"
           />
         </label>
         <label className="block">
-          <span className="text-xs font-semibold text-ink-500 uppercase tracking-wide">Email</span>
+          <span className="text-xs font-semibold text-ink-500 uppercase tracking-wide">{t("auth.email")}</span>
           <input
             className="input mt-1.5"
             type="email"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
-            placeholder="you@example.com"
+            placeholder={t("auth.emailPlaceholder")}
             required
             autoComplete="email"
           />
         </label>
         <label className="block">
-          <span className="text-xs font-semibold text-ink-500 uppercase tracking-wide">Password</span>
+          <span className="text-xs font-semibold text-ink-500 uppercase tracking-wide">{t("auth.password")}</span>
           <input
             className="input mt-1.5"
             type="password"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
-            placeholder="At least 8 characters"
+            placeholder={t("auth.passwordPlaceholder")}
             required
             minLength={8}
             autoComplete="new-password"
           />
         </label>
         <button className="btn btn-primary w-full" disabled={busy}>
-          {busy ? "Creating…" : "Create account"}
+          {busy ? t("auth.creating") : t("auth.createAccount")}
         </button>
         <p className="text-xs text-ink-500 text-center">
-          Already registered?{" "}
+          {t("auth.alreadyRegistered")}{" "}
           <Link href="/login" className="text-emerald-glow hover:underline">
-            Sign in
+            {t("auth.signIn")}
           </Link>
         </p>
       </form>
@@ -196,6 +199,7 @@ export function RegisterForm() {
 }
 
 export function ForgotPasswordForm() {
+  const { t } = useLang();
   const [email, setEmail] = useState("");
   const [sent, setSent] = useState<{ message: string; resetUrl?: string } | null>(null);
   const [busy, setBusy] = useState(false);
@@ -210,19 +214,16 @@ export function ForgotPasswordForm() {
 
   if (sent) {
     return (
-      <AuthShell title="Check your email" subtitle="If that address has an account, a reset link is on its way.">
+      <AuthShell title={t("auth.checkEmail")} subtitle={t("auth.checkEmailSub")}>
         <div className="text-sm text-ink-500 space-y-3">
           <p>{sent.message}</p>
           {sent.resetUrl && (
             <p className="bg-ink-700/60 border border-ink-600 rounded-lg p-3">
-              Dev mode (no SMTP configured) —{" "}
-              <Link href={sent.resetUrl} className="text-emerald-glow underline">
-                open the reset link
-              </Link>
+              {t("auth.devResetLink")}
             </p>
           )}
           <Link href="/login" className="block text-emerald-glow">
-            Back to sign in
+            {t("auth.backToSignIn")}
           </Link>
         </div>
       </AuthShell>
@@ -230,21 +231,21 @@ export function ForgotPasswordForm() {
   }
 
   return (
-    <AuthShell title="Reset password" subtitle="We'll email you a secure reset link.">
+    <AuthShell title={t("auth.forgotTitle")} subtitle={t("auth.forgotSub")}>
       <form onSubmit={submit} className="flex flex-col gap-4">
         <input
           className="input"
           type="email"
           value={email}
           onChange={(e) => setEmail(e.target.value)}
-          placeholder="you@example.com"
+          placeholder={t("auth.emailPlaceholder")}
           required
         />
         <button className="btn btn-primary w-full" disabled={busy}>
-          {busy ? "Sending…" : "Send reset link"}
+          {busy ? t("auth.sending") : t("auth.sendReset")}
         </button>
         <Link href="/login" className="text-sm text-ink-500 hover:text-emerald-glow text-center">
-          Back to sign in
+          {t("auth.backToSignIn")}
         </Link>
       </form>
     </AuthShell>
@@ -254,6 +255,7 @@ export function ForgotPasswordForm() {
 export function ResetPasswordForm({ token }: { token: string }) {
   const router = useRouter();
   const { toast } = useApp();
+  const { t } = useLang();
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -268,12 +270,12 @@ export function ResetPasswordForm({ token }: { token: string }) {
       setError(res.error!);
       return;
     }
-    toast("Password updated — sign in with your new password.", "success");
+    toast(t("auth.passwordUpdated"), "success");
     router.push("/login");
   }
 
   return (
-    <AuthShell title="Choose a new password" subtitle="Minimum 8 characters.">
+    <AuthShell title={t("auth.choosePassword")} subtitle={t("auth.choosePasswordSub")}>
       <form onSubmit={submit} className="flex flex-col gap-4">
         <ErrorText>{error}</ErrorText>
         <input
@@ -281,12 +283,12 @@ export function ResetPasswordForm({ token }: { token: string }) {
           type="password"
           value={password}
           onChange={(e) => setPassword(e.target.value)}
-          placeholder="New password"
+          placeholder={t("auth.newPassword")}
           required
           minLength={8}
         />
         <button className="btn btn-primary w-full" disabled={busy}>
-          {busy ? "Updating…" : "Update password"}
+          {busy ? t("auth.updating") : t("auth.updatePassword")}
         </button>
       </form>
     </AuthShell>
@@ -295,6 +297,7 @@ export function ResetPasswordForm({ token }: { token: string }) {
 
 export function VerifyEmailForm({ token }: { token: string }) {
   const { refresh } = useApp();
+  const { t } = useLang();
   const [state, setState] = useState<"pending" | "ok" | "fail">("pending");
 
   useEffect(() => {
@@ -311,18 +314,18 @@ export function VerifyEmailForm({ token }: { token: string }) {
   }, [token, refresh]);
 
   return (
-    <AuthShell title="Email verification" subtitle="One moment…">
+    <AuthShell title={t("auth.verifyTitle")} subtitle="…">
       <div className="text-center py-4 text-sm">
-        {state === "pending" && <p className="text-ink-500">Verifying your email…</p>}
+        {state === "pending" && <p className="text-ink-500">{t("auth.verifying")}</p>}
         {state === "ok" && (
           <p className="text-emerald-glow">
-            Email verified — your account is fully active.{" "}
+            {t("auth.verifyOk")}{" "}
             <Link href="/" className="underline">
-              Go to dashboard
+              {t("auth.dashboard")}
             </Link>
           </p>
         )}
-        {state === "fail" && <p className="text-red-300">That verification link is invalid or expired.</p>}
+        {state === "fail" && <p className="text-red-300">{t("auth.verifyFail")}</p>}
       </div>
     </AuthShell>
   );

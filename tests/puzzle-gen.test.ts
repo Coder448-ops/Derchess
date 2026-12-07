@@ -1,11 +1,19 @@
 import { describe, it, expect } from "vitest";
-import { generatePuzzles } from "@/lib/puzzles/generator";
+import { generatePuzzles, type GeneratedPuzzle } from "@/lib/puzzles/generator";
 import { Chess } from "chess.js";
 
 describe("puzzle generator", () => {
-  it("discovers validated tactics within a time budget", () => {
+  it("discovers validated tactics within a time budget", async () => {
     const t0 = Date.now();
-    const puzzles = generatePuzzles({ seed: 42, targetCount: 60, maxCandidates: 400 });
+    const puzzles: GeneratedPuzzle[] = [];
+    // Generate in short synchronous bursts so the vitest worker RPC
+    // (60s birpc timeout on onTaskUpdate) is never starved by one long block.
+    for (let i = 0; i < 4; i++) {
+      puzzles.push(
+        ...generatePuzzles({ seed: 42 + i, targetCount: 15, maxCandidates: 110 })
+      );
+      await new Promise((r) => setTimeout(r, 25));
+    }
     const ms = Date.now() - t0;
     console.log(`generated ${puzzles.length} puzzles in ${ms}ms`);
     expect(puzzles.length).toBeGreaterThanOrEqual(30);

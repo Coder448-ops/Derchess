@@ -7,6 +7,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { Eye, Users, Play } from "lucide-react";
 import { PageHeader, Badge, EmptyState, Avatar, Card } from "@/components/ui";
+import { useLang } from "@/lib/i18n/provider";
 
 interface WatchGame {
   id: string;
@@ -23,6 +24,7 @@ interface WatchGame {
 }
 
 export default function WatchPage() {
+  const { t } = useLang();
   const [games, setGames] = useState<WatchGame[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -50,8 +52,8 @@ export default function WatchPage() {
   return (
     <div>
       <PageHeader
-        title="Watch"
-        subtitle="Live games in progress across Derchess — spectators see moves with a short delay."
+        title={t("nav.watch")}
+        subtitle={t("watch.subtitle")}
         actions={
           <Badge tone="emerald">
             <span className="w-1.5 h-1.5 rounded-full bg-emerald-glow animate-pulse-soft mr-1.5 inline-block" />

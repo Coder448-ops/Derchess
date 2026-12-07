@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { BookOpen, ChevronRight, GraduationCap } from "lucide-react";
 import { useApp } from "@/components/providers";
+import { useLang } from "@/lib/i18n/provider";
 import { PageHeader, Card, Badge, EmptyState, Stat } from "@/components/ui";
 
 interface Lesson {
@@ -18,6 +19,7 @@ interface Lesson {
 }
 
 export default function LearnPage() {
+  const { t } = useLang();
   const { user } = useApp();
   const [lessons, setLessons] = useState<Lesson[]>([]);
   const [category, setCategory] = useState("all");
@@ -41,8 +43,8 @@ export default function LearnPage() {
   return (
     <div>
       <PageHeader
-        title="Chess Academy"
-        subtitle="Interactive lessons — tactics, strategy, endgames and openings with real positions on the board."
+        title={t("nav.learn")}
+        subtitle={t("learn.subtitle")}
       />
 
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-6">

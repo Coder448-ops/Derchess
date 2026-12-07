@@ -9,6 +9,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Chess } from "chess.js";
 import { ChessBoard } from "@/components/chess/ChessBoard";
 import { useApp } from "@/components/providers";
+import { useLang } from "@/lib/i18n/provider";
 import { PageHeader, Card, Badge, ErrorText, EmptyState } from "@/components/ui";
 import { analyze, stopEngine } from "@/lib/engine/client";
 import {
@@ -77,6 +78,7 @@ function scoreToDisplay(cp: number, forWhite: boolean): string {
 }
 
 export default function AnalysisPage() {
+  const { t } = useLang();
   const { user } = useApp();
   const [moves, setMoves] = useState<GameMove[]>([]);
   const [fens, setFens] = useState<string[]>([]); // fens[0] = start
@@ -384,8 +386,8 @@ export default function AnalysisPage() {
   return (
     <div>
       <PageHeader
-        title="Analysis"
-        subtitle="Stockfish runs entirely in your browser — evaluate any game move by move."
+        title={t("nav.analysis")}
+        subtitle={t("analysis.subtitle")}
       />
 
       {/* import row */}
