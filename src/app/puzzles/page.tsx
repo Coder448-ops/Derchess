@@ -81,6 +81,25 @@ function PuzzleTrainer() {
     }
   }, [user]);
 
+  const applyPuzzle = useCallback((p: Puzzle | null) => {
+    if (!p) return;
+    setPuzzle(p);
+    setFen(p.fen);
+    try {
+      const c = new Chess(p.fen);
+      setOrientation(c.turn());
+    } catch {
+      setOrientation("w");
+    }
+    setPlayed([]);
+    setState("idle");
+    setMessage("");
+    setExplanation("");
+    setSolutionShown([]);
+    setHint(null);
+    historyRef.current = [];
+  }, []);
+
   const loadPuzzle = useCallback(
     async (opts: { id?: string; exclude?: string } = {}) => {
       setBusy(true);
@@ -105,28 +124,14 @@ function PuzzleTrainer() {
           setBusy(false);
           return;
         }
-        setPuzzle(p);
-        setFen(p.fen);
-        try {
-          const c = new Chess(p.fen);
-          setOrientation(c.turn());
-        } catch {
-          setOrientation("w");
-        }
-        setPlayed([]);
-        setState("idle");
-        setMessage("");
-        setExplanation("");
-        setSolutionShown([]);
-        setHint(null);
-        historyRef.current = [];
+        applyPuzzle(p);
       } catch {
         setMessage("Failed to load a puzzle.");
       } finally {
         setBusy(false);
       }
     },
-    [difficulty, theme]
+    [difficulty, theme, applyPuzzle]
   );
 
   useEffect(() => {
@@ -135,12 +140,23 @@ function PuzzleTrainer() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // daily puzzle deep-link
+  // daily puzzle deep-link — fetch today's actual daily puzzle
   useEffect(() => {
     const dailyId = params.get("daily");
-    if (dailyId) void loadPuzzle({ exclude: dailyId });
+    if (!dailyId) return;
+    void (async () => {
+      try {
+        const res = await fetch("/api/puzzles/daily");
+        const json = await res.json();
+        const p = (json.data?.puzzle ?? null) as Puzzle | null;
+        if (p) applyPuzzle(p);
+        else void loadPuzzle();
+      } catch {
+        void loadPuzzle();
+      }
+    })();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [params]);
+  }, [params, applyPuzzle]);
 
   const sideToMove = useMemo(() => {
     try {

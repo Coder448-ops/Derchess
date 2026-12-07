@@ -52,8 +52,17 @@ export async function getAuthUser(): Promise<AuthUser | null> {
 
 /** Sets the session cookie. Must be called from a route handler / server action. */
 export function setSessionCookie(uid: string): string {
-  const token = createSessionToken(uid);
-  return token;
+  const row = getDb()
+    .prepare("SELECT session_version FROM users WHERE id = ?")
+    .get(uid) as { session_version: number } | undefined;
+  return createSessionToken(uid, 30 * 24 * 3600 * 1000, row?.session_version ?? 0);
+}
+
+/** Revoke every outstanding session for a user (logout / password reset). */
+export function revokeSessions(uid: string): void {
+  getDb()
+    .prepare("UPDATE users SET session_version = session_version + 1 WHERE id = ?")
+    .run(uid);
 }
 
 export const SESSION_MAX_AGE_S = 30 * 24 * 3600;

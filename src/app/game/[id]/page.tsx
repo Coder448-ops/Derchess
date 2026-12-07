@@ -73,6 +73,7 @@ export default function GamePage() {
   const [clocks, setClocks] = useState<ClockSync | null>(null);
   const [youPlay, setYouPlay] = useState<"w" | "b" | null>(null);
   const [drawOffered, setDrawOffered] = useState(false);
+  const [offerSent, setOfferSent] = useState(false);
   const [result, setResult] = useState<{
     result: string;
     winner: "w" | "b" | null;
@@ -83,7 +84,6 @@ export default function GamePage() {
   );
   const [chat, setChat] = useState<Array<{ from: string; body: string; at: number }>>([]);
   const [chatText, setChatText] = useState("");
-  const [chatOpen, setChatOpen] = useState(false);
   const [thinking, setThinking] = useState(false);
   const [pendingGame, setPendingGame] = useState(true);
   const [moveError, setMoveError] = useState("");
@@ -147,8 +147,8 @@ export default function GamePage() {
     void loadGame();
   }, [loadGame]);
 
-  // ---- realtime subscription (non-daily games) ----
-  const isLive = data && data.game.type !== "daily";
+  // ---- realtime subscription (state + chat; moves for live games) ----
+  const isLive = Boolean(data);
   useEffect(() => {
     if (!isLive) return;
     const off = realtime.subscribe((msg: ServerMsg) => {
@@ -185,6 +185,7 @@ export default function GamePage() {
         setClocks(msg.clocks);
       }
       if (msg.t === "gameover" && msg.gameId === id) {
+        setOfferSent(false);
         setResult({ result: msg.result, winner: msg.winner, reason: msg.reason });
         setRatingChanges(
           msg.ratingChanges ?? null
@@ -204,7 +205,11 @@ export default function GamePage() {
         setDrawOffered(true);
         toast("Opponent offered a draw.");
       }
-      if (msg.t === "drawDeclined" && msg.gameId === id) setDrawOffered(false);
+      if (msg.t === "drawDeclined" && msg.gameId === id) {
+        setDrawOffered(false);
+        setOfferSent(false);
+        toast("Draw offer declined.");
+      }
       if (msg.t === "chat" && msg.gameId === id) {
         setChat((c) => [...c, { from: msg.from, body: msg.body, at: msg.at }]);
       }
@@ -227,7 +232,8 @@ export default function GamePage() {
 
   // ---- daily polling ----
   useEffect(() => {
-    if (!data || data.game.type !== "daily" || result) return;
+    // daily + casual are played over REST — poll for the opponent's moves
+    if (!data || (data.game.type !== "daily" && data.game.type !== "casual") || result) return;
     const t = setInterval(() => void loadGame(), 15_000);
     return () => clearInterval(t);
   }, [data, result, loadGame]);
@@ -352,13 +358,17 @@ export default function GamePage() {
           setResult(json.data.ended);
           setRatingChanges(json.data.ended.ratingChanges ?? null);
         } else if (json.ok && json.data.offered) {
+          setOfferSent(true);
           toast("Draw offered.");
         } else if (!json.ok) toast(json.error, "error");
       })();
       return;
     }
     realtime.send({ t: "draw", gameId: id, action: drawOffered ? "accept" : "offer" });
-    if (!drawOffered) toast("Draw offered.");
+    if (!drawOffered) {
+      setOfferSent(true);
+      toast("Draw offered.");
+    }
   }
 
   function takeback() {
@@ -412,6 +422,8 @@ export default function GamePage() {
   const whiteName = g.white.username;
   const blackName = g.black.username;
   const orientation: "w" | "b" = youPlay ?? "w";
+  const opponentName =
+    youPlay === "w" ? blackName : youPlay === "b" ? whiteName : "";
   const isDaily = g.type === "daily";
   const gameOver = Boolean(result);
 
@@ -483,7 +495,7 @@ export default function GamePage() {
                     </p>
                   )}
                   <div className="flex flex-col gap-2">
-                    {!isDaily && user && youPlay && (
+                    {!isDaily && user && youPlay && opponentName && (
                       <button className="btn btn-primary" onClick={rematch}>
                         <RotateCcw size={16} /> Rematch
                       </button>
@@ -532,8 +544,13 @@ export default function GamePage() {
                 <button className="btn btn-sm btn-danger" onClick={resign}>
                   <Flag size={14} /> Resign
                 </button>
-                <button className="btn btn-sm btn-ghost" onClick={offerDraw}>
-                  <Handshake size={14} /> {drawOffered ? "Accept draw" : "Offer draw"}
+                <button
+                  className="btn btn-sm btn-ghost"
+                  onClick={offerDraw}
+                  disabled={offerSent && !drawOffered}
+                >
+                  <Handshake size={14} />{" "}
+                  {drawOffered ? "Accept draw" : offerSent ? "Draw offered…" : "Offer draw"}
                 </button>
                 {moves.length >= 2 && (
                   <button className="btn btn-sm btn-ghost" onClick={takeback}>
@@ -620,11 +637,6 @@ export default function GamePage() {
           : g.type === "computer"
             ? "Computer game — moves are generated by Stockfish."
             : "Moves are validated server-side."}
-        {!isDaily && (
-          <button className="underline hover:text-emerald-glow ml-auto" onClick={() => setChatOpen(!chatOpen)}>
-            {chatOpen ? "" : ""}
-          </button>
-        )}
       </div>
     </div>
   );

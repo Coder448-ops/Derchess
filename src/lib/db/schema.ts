@@ -19,7 +19,9 @@ CREATE TABLE IF NOT EXISTS users (
   created_at     INTEGER NOT NULL,
   last_login_at  INTEGER,
   is_admin       INTEGER NOT NULL DEFAULT 0,
-  status         TEXT NOT NULL DEFAULT 'active'
+  status         TEXT NOT NULL DEFAULT 'active',
+  -- bumped on logout / password reset to revoke all existing session tokens
+  session_version INTEGER NOT NULL DEFAULT 0
 );
 
 CREATE TABLE IF NOT EXISTS profiles (

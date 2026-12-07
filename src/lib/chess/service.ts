@@ -47,12 +47,20 @@ export function createGame(opts: CreateGameOptions): string {
     )?.rating ?? 1200;
   }
 
+  // side to move comes from the position (standard start = white)
+  let startTurn: "w" | "b" = "w";
+  try {
+    startTurn = new Chess(initialFen).turn();
+  } catch {
+    startTurn = "w";
+  }
+
   db.prepare(
     `INSERT INTO games (id, type, time_control, tc_base_ms, tc_inc_ms, rated, status,
       white_id, black_id, white_rating_start, black_rating_start,
       fen, initial_fen, white_clock_ms, black_clock_ms, turn, created_at, started_at, last_move_at,
       tournament_id, chat_enabled)
-     VALUES (?, ?, ?, ?, ?, ?, 'playing', ?, ?, ?, ?, ?, ?, ?, ?, 'w', ?, ?, ?, ?, ?)`
+     VALUES (?, ?, ?, ?, ?, ?, 'playing', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
   ).run(
     id,
     opts.type,
@@ -68,6 +76,7 @@ export function createGame(opts: CreateGameOptions): string {
     initialFen,
     tc.baseMs,
     tc.baseMs,
+    startTurn,
     ts,
     ts,
     ts,

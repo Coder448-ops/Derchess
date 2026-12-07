@@ -96,26 +96,36 @@ export default function ProfilePage() {
     setBusy(true);
     try {
       const u = profile.user;
-      let action = "request";
-      let id: string | undefined;
+      // exact /api/friends contract
+      let payload: Record<string, unknown>;
       if (u.friendPending?.direction === "in") {
-        action = "accept";
-        id = u.friendPending.id;
+        payload = { action: "respond", requestId: Number(u.friendPending.id), accept: true };
+      } else if (u.friendPending?.direction === "out") {
+        payload = { action: "respond", requestId: Number(u.friendPending.id), accept: false };
       } else if (u.isFriend) {
-        action = "remove";
+        payload = { action: "remove", username: u.username };
+      } else {
+        payload = { action: "add", username: u.username };
       }
       const res = await fetch("/api/friends", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ action, username: u.username, id }),
+        body: JSON.stringify(payload),
       });
       const json = await res.json();
       if (!json.ok) {
         toast(json.error ?? "Action failed.", "error");
         return;
       }
+      const act = String(payload.action);
       toast(
-        action === "request" ? "Friend request sent." : action === "accept" ? "Friend added!" : "Removed.",
+        act === "add"
+          ? "Friend request sent."
+          : act === "remove"
+            ? "Removed."
+            : payload.accept === false
+              ? "Request withdrawn."
+              : "Friend added!",
         "success"
       );
       void load();

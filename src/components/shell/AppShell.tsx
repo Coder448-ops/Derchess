@@ -26,6 +26,9 @@ import {
 } from "lucide-react";
 import { useApp } from "@/components/providers";
 import { useLang, LANGS, type TranslationKey } from "@/lib/i18n/provider";
+import { realtime } from "@/lib/realtime/client";
+import type { ServerMsg } from "@/realtime/protocol";
+import { Handshake } from "lucide-react";
 
 const NAV: Array<{ href: string; labelKey: TranslationKey; icon: typeof Home }> = [
   { href: "/", labelKey: "nav.home", icon: Home },
@@ -129,6 +132,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const [menuOpen, setMenuOpen] = useState(false);
   const [notifOpen, setNotifOpen] = useState(false);
   const [online, setOnline] = useState<number | null>(null);
+  const [incoming, setIncoming] = useState<{
+    id: string;
+    from: string;
+    timeControl: string;
+  } | null>(null);
 
   // close overlays on navigation
   useEffect(() => {
@@ -136,6 +144,56 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     setMenuOpen(false);
     setNotifOpen(false);
   }, [pathname]);
+
+  // ---- live challenge: receive + respond; see our own challenge responses ----
+  useEffect(() => {
+    const off = realtime.subscribe((msg: ServerMsg) => {
+      if (msg.t === "challenge") {
+        setIncoming({ id: msg.id, from: msg.from, timeControl: msg.timeControl });
+        toast(t("shell.challengeFrom", { name: msg.from, tc: msg.timeControl }), "info");
+      }
+      if (msg.t === "challengeResponse") {
+        if (msg.accepted && msg.gameId) {
+          setIncoming(null);
+          toast(t("shell.challengeAccepted"), "success");
+          router.push(`/game/${msg.gameId}`);
+        } else {
+          // we sent a challenge and the opponent declined (or it expired)
+          toast(t("shell.challengeDeclined"), "info");
+        }
+      }
+    });
+    return off;
+  }, [toast, t, router]);
+
+  // auto-expire the prompt after the server's 120s challenge window
+  useEffect(() => {
+    if (!incoming) return;
+    const timer = setTimeout(() => setIncoming(null), 120_000);
+    return () => clearTimeout(timer);
+  }, [incoming]);
+
+  function respondToChallenge(accept: boolean) {
+    if (!incoming) return;
+    realtime.send({ t: "respondChallenge", challengeId: incoming.id, accept });
+    setIncoming(null);
+    if (!accept) toast(t("shell.challengeDeclined"), "info");
+  }
+
+  // opening the notification panel marks everything read (clears the badge)
+  function toggleNotifs() {
+    const next = !notifOpen;
+    setNotifOpen(next);
+    if (next && user && (user.unreadNotifications ?? 0) > 0) {
+      void fetch("/api/notifications", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ markRead: true }),
+      })
+        .then(() => refresh())
+        .catch(() => undefined);
+    }
+  }
 
   useEffect(() => {
     let ws: WebSocket | null = null;
@@ -310,7 +368,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </Link>
         )}
         <button
-          onClick={() => setNotifOpen((v) => !v)}
+          onClick={toggleNotifs}
           className="p-2 relative"
           aria-label={t("shell.notifications")}
         >
@@ -371,11 +429,40 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </div>
       )}
 
+      {/* Incoming challenge prompt */}
+      {incoming && (
+        <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/60 p-4">
+          <div className="panel p-5 w-full max-w-sm animate-fade-up text-center">
+            <div className="w-11 h-11 mx-auto rounded-full bg-emerald-brand/15 flex items-center justify-center mb-3">
+              <Handshake size={22} className="text-emerald-glow" />
+            </div>
+            <h3 className="font-display text-lg mb-1">{incoming.from}</h3>
+            <p className="text-sm text-ink-500 mb-5">
+              {t("shell.challengeFrom", { name: incoming.from, tc: incoming.timeControl })}
+            </p>
+            <div className="flex gap-2">
+              <button
+                className="btn btn-primary flex-1"
+                onClick={() => respondToChallenge(true)}
+              >
+                {t("shell.challengeAccept")}
+              </button>
+              <button
+                className="btn btn-ghost flex-1"
+                onClick={() => respondToChallenge(false)}
+              >
+                {t("shell.challengeDecline")}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* Desktop top-right controls */}
       <div className="hidden lg:flex fixed top-4 right-5 z-40 items-center gap-2">
         <LanguageSwitcher />
         <button
-          onClick={() => setNotifOpen((v) => !v)}
+          onClick={toggleNotifs}
           className="relative p-2.5 rounded-lg bg-ink-850 border border-ink-700 hover:border-ink-600 transition-colors"
           aria-label={t("shell.notifications")}
         >

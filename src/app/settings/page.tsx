@@ -41,7 +41,7 @@ export default function SettingsPage() {
     const s = user.settings ?? {};
     setBoardTheme((s.board_theme as string) ?? "emerald");
     setPieceSet((s.piece_set as string) ?? "classic");
-    setSound(s.sound !== false && s.sound !== 0);
+    setSound(s.sound_enabled !== false && s.sound_enabled !== 0);
     setCoordinates(s.coordinates !== false && s.coordinates !== 0);
   }, [user]);
 
@@ -60,7 +60,7 @@ export default function SettingsPage() {
             ...(user?.settings ?? {}),
             board_theme: boardTheme,
             piece_set: pieceSet,
-            sound,
+            sound_enabled: sound,
             coordinates,
           },
         }),

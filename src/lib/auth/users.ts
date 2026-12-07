@@ -140,8 +140,9 @@ export function resetPassword(token: string, password: string): boolean {
     .prepare("SELECT id FROM users WHERE reset_token = ? AND reset_expires > ?")
     .get(token, now()) as { id: string } | undefined;
   if (!u) return false;
+  // bump session_version so any stolen/outstanding session tokens die too
   db.prepare(
-    "UPDATE users SET password_hash = ?, reset_token = NULL, reset_expires = NULL WHERE id = ?"
+    "UPDATE users SET password_hash = ?, reset_token = NULL, reset_expires = NULL, session_version = session_version + 1 WHERE id = ?"
   ).run(hashPassword(password), u.id);
   return true;
 }

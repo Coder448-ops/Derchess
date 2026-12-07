@@ -36,6 +36,12 @@ export function getDb(): DatabaseSync {
   db.exec("PRAGMA foreign_keys = ON;");
   if (!migrated) {
     db.exec(SCHEMA_SQL);
+    // forward migration for databases created before session_version existed
+    try {
+      db.exec("ALTER TABLE users ADD COLUMN session_version INTEGER NOT NULL DEFAULT 0");
+    } catch {
+      /* column already present */
+    }
     migrated = true;
   }
   return db;

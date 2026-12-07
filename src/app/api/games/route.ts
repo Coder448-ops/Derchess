@@ -11,7 +11,17 @@ export async function GET(req: NextRequest): Promise<NextResponse> {
   const limit = Math.min(50, parseInt(url.searchParams.get("limit") ?? "30", 10) || 30);
   const type = url.searchParams.get("type") ?? undefined;
   const opponent = url.searchParams.get("opponent") ?? undefined;
-  const games = listGamesForUser(user.id, { limit, type, opponent });
+  // profile pages request another player's games by username
+  let owner = user.id;
+  const username = url.searchParams.get("username");
+  if (username && username.toLowerCase() !== user.username.toLowerCase()) {
+    const row = getDb()
+      .prepare("SELECT user_id FROM profiles WHERE lower(username) = lower(?)")
+      .get(username) as { user_id: string } | undefined;
+    if (!row) return fail("Player not found.", 404);
+    owner = row.user_id;
+  }
+  const games = listGamesForUser(owner, { limit, type, opponent });
   return NextResponse.json({ ok: true, data: { games } });
 }
 

@@ -8,7 +8,7 @@ import { useLang } from "@/lib/i18n/provider";
 import { PageHeader, Card, Badge, Tabs, EmptyState } from "@/components/ui";
 import { realtime } from "@/lib/realtime/client";
 import type { ServerMsg } from "@/realtime/protocol";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 
 const LIVE_TCS = [
   { key: "1+0", label: "1+0", cat: "Bullet" },
@@ -35,6 +35,7 @@ export default function PlayPage() {
   const { t } = useLang();
   const { user, toast } = useApp();
   const router = useRouter();
+  const searchParams = useSearchParams();
   const [mode, setMode] = useState("live");
   const [queueTc, setQueueTc] = useState("5+0");
   const [queueing, setQueueing] = useState(false);
@@ -43,8 +44,20 @@ export default function PlayPage() {
   const [botColor, setBotColor] = useState<"w" | "b" | "random">("random");
   const [botTc, setBotTc] = useState("10+0");
   const [challengeUser, setChallengeUser] = useState("");
-  const [challengeTc, setChallengeTc] = useState("daily");
+  const [challengeTc, setChallengeTc] = useState("5+0");
   const [openGames, setOpenGames] = useState<Array<Record<string, unknown>>>([]);
+
+  // deep links: /play?mode=computer and /play?challenge=username
+  useEffect(() => {
+    const m = searchParams.get("mode");
+    if (m === "computer" || m === "challenge" || m === "daily" || m === "live") setMode(m);
+    const c = searchParams.get("challenge");
+    if (c) {
+      setChallengeUser(c);
+      setMode("challenge");
+      setChallengeTc((tc) => (tc === "daily" ? "5+0" : tc));
+    }
+  }, [searchParams]);
 
   // realtime: matchmaking + bot game start
   useEffect(() => {
@@ -158,7 +171,12 @@ export default function PlayPage() {
 
       <Tabs
         active={mode}
-        onChange={setMode}
+        onChange={(m) => {
+          // "daily" is only valid for the Daily tab — restore a live clock when
+          // switching back to the live Challenge tab.
+          if (m === "challenge" && challengeTc === "daily") setChallengeTc("5+0");
+          setMode(m);
+        }}
         tabs={[
           { id: "live", label: "Live game" },
           { id: "computer", label: "Play computer" },

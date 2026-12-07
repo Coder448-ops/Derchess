@@ -63,6 +63,22 @@ export async function GET(
       .get(viewer.id, uid)
       ? true
       : false;
+  // pending friend request between viewer and this profile, from the viewer's POV
+  let friendPending: { direction: "in" | "out"; id: number } | null = null;
+  if (viewer && viewer.id !== uid) {
+    const incoming = db
+      .prepare(
+        "SELECT id FROM friend_requests WHERE from_user = ? AND to_user = ? AND status = 'pending'"
+      )
+      .get(uid, viewer.id) as { id: number } | undefined;
+    const outgoing = db
+      .prepare(
+        "SELECT id FROM friend_requests WHERE from_user = ? AND to_user = ? AND status = 'pending'"
+      )
+      .get(viewer.id, uid) as { id: number } | undefined;
+    if (incoming) friendPending = { direction: "in", id: incoming.id };
+    else if (outgoing) friendPending = { direction: "out", id: outgoing.id };
+  }
 
   return NextResponse.json({
     ok: true,
@@ -87,6 +103,7 @@ export async function GET(
         recentGames: listGamesForUser(uid, { limit: 10 }),
         isSelf: Boolean(isSelf),
         isFriend: Boolean(isFriend),
+        friendPending,
       },
     },
   });

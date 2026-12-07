@@ -445,7 +445,7 @@ export function ChessBoard({
                 Promote to
               </div>
               <div className="flex gap-2">
-                {(["q", "r", "b", "k"] as PieceType[]).map((t) => (
+                {(["q", "r", "b", "n"] as PieceType[]).map((t) => (
                   <button
                     key={t}
                     className="w-14 h-14 rounded-lg bg-ink-700 hover:bg-emerald-brand/30 border border-ink-600 hover:border-emerald-brand/60 transition-colors p-2"

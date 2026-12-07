@@ -1,5 +1,6 @@
 /** Password hashing & session tokens (node:crypto only — no external deps). */
 import crypto from "node:crypto";
+import { getDb } from "@/lib/db";
 
 const SCRYPT_N = 16384;
 const SCRYPT_R = 8;
@@ -44,10 +45,16 @@ function hmac(data: string): string {
 export interface SessionPayload {
   uid: string;
   exp: number;
+  /** users.session_version at issuance — logout/password-reset bumps it. */
+  v?: number;
 }
 
-export function createSessionToken(uid: string, ttlMs = 30 * 24 * 3600 * 1000): string {
-  const payload: SessionPayload = { uid, exp: Date.now() + ttlMs };
+export function createSessionToken(
+  uid: string,
+  ttlMs = 30 * 24 * 3600 * 1000,
+  version = 0
+): string {
+  const payload: SessionPayload = { uid, exp: Date.now() + ttlMs, v: version };
   const body = Buffer.from(JSON.stringify(payload)).toString("base64url");
   return `${body}.${hmac(body)}`;
 }
@@ -66,6 +73,13 @@ export function verifySessionToken(token: string | undefined | null): SessionPay
     const payload = JSON.parse(Buffer.from(body, "base64url").toString()) as SessionPayload;
     if (!payload.uid || typeof payload.exp !== "number") return null;
     if (payload.exp < Date.now()) return null;
+    // revocation check: token must match the account's current session version
+    // (legacy tokens without `v` are treated as version 0)
+    const row = getDb()
+      .prepare("SELECT session_version FROM users WHERE id = ? AND status = 'active'")
+      .get(payload.uid) as { session_version: number } | undefined;
+    if (!row) return null;
+    if ((payload.v ?? 0) !== row.session_version) return null;
     return payload;
   } catch {
     return null;

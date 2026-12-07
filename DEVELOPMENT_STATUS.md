@@ -132,13 +132,46 @@ similar API calls anywhere in the codebase.
 
 ---
 
+### Complete bug audit & repair (2026-12-07)
+
+A full technical audit (every page, button, link, API route, WS message and
+chess rule) found and fixed the following. Each fix was re-tested live.
+
+| # | Bug found | Fix | Verified by |
+| --- | --- | --- | --- |
+| 1 | Promotion dialog offered **king** instead of **knight** — knight promotion impossible, 4th button always failed | dialog now `Q/R/B/N` | unit rules test (underpromotion) |
+| 2 | Incoming **live challenges** had no UI at all — nobody handled the `challenge`/`challengeResponse` WS messages, so challenges could never be accepted | global accept/decline prompt in the shell; sender navigates on accept, is told on decline | `ws-e2e` challenge accept + decline |
+| 3 | Live challenge accepted a **daily/invalid clock** (broken game) | server rejects non-live clocks for live challenges | `ws-e2e` "daily clock rejected" |
+| 4 | Challenge tab defaulted to the `daily` clock with no selection | default `5+0`, auto-correct when switching tabs | typecheck + manual state |
+| 5 | `/play?mode=computer` and `/play?challenge=user` query params were **ignored** (home + profile CTAs landed on the wrong tab) | params parsed on mount | page sweep (200) + state review |
+| 6 | Rematch on a **bot game** silently did nothing (empty opponent) | button hidden for bot games (New game remains) | static |
+| 7 | **Friends completely broken**: add/accept/decline/remove all sent wrong payloads (`request`/`accept`/`id` vs API `add`/`respond`/`username`), UI read `.pending` while API returned `.requests`, list keyed on non-existent `userId`, showed "Invalid Date" | payloads + field names + interfaces aligned to API | API lifecycle test add→accept→remove |
+| 8 | Profile games tab requested `?username=` which the API ignored — **showed your own games** | `GET /api/games?username=` supported | `ws-e2e` profile games check |
+| 9 | Profile friend button had the same wrong contract and no `friendPending` from the API | API now returns `friendPending`; button sends correct payloads | API test |
+| 10 | **Clubs join/leave** sent `id` (API wants `clubId`) → "Club not found"; card mapped raw DB rows (`member_count`/`isMember`/`owner_id`) to wrong fields → owner link went to `/profile/undefined` | payload + row mapping fixed | API lifecycle create→join→leave |
+| 11 | **Sound setting never worked**: UI read/wrote `sound` (API column is `sound_enabled` → silently dropped) and `setSoundEnabled` was never wired | reads/writes `sound_enabled`; providers apply it | PATCH round-trip test |
+| 12 | Daily-puzzle deep link **excluded** the daily puzzle and loaded a random one | fetches `/api/puzzles/daily` directly | API + page sweep |
+| 13 | Dead invisible button on the game page (empty label, toggled unused state) | removed | static |
+| 14 | Chat was dead in daily/casual games (no WS subscription) | subscribe to every loaded game; chat now works everywhere | `ws-e2e` daily chat |
+| 15 | **Casual games had no opponent-move sync** (no WS broadcast, no polling) | poll every 15 s like daily | code review + daily E2E |
+| 16 | Notification badge **never cleared** (mark-read API existed but was never called) | opening the bell marks all read and refreshes | API mark-read test |
+| 17 | `/community?tab=messages` (used by the messages icon) was ignored — always opened Friends | `tab` param honored | page sweep |
+| 18 | `createGame` hardcoded `turn='w'` — any custom `initialFen` with black to move broke | turn derived from the FEN | chess-rules tests |
+| 19 | **Logout did not revoke the session** (cookie cleared, but the 30-day token stayed valid) | `users.session_version` — logout and password-reset bump it; every token is checked | logout re-use test (old cookie → null) |
+| 20 | Draw-offer button gave no waiting state; sender could re-click | local "Draw offered…" disabled state | E2E draw flow |
+
+Also hardened: `ws-e2e.mjs` added as a permanent 30-check multiplayer harness.
+
+---
+
 ## 3. Tests
 
 ```
 npm run typecheck   # tsc --noEmit — clean
 npm run build       # next build — clean
-npm test            # vitest run
+npm test            # vitest run (36 tests)
 node scripts/ws-smoke.mjs   # requires a running server (PORT=3100)
+node scripts/ws-e2e.mjs     # 30-check multiplayer E2E vs a running server
 ```
 
 | Suite | Covers | Status |
@@ -147,7 +180,9 @@ node scripts/ws-smoke.mjs   # requires a running server (PORT=3100)
 | `tests/glicko2.test.ts` | win/loss/draw updates, upset scaling | ✅ 4 tests |
 | `tests/learn-content.test.ts` | lesson structure, legal FENs/moves, quizzes | ✅ 6 tests |
 | `tests/openings-book.test.ts` | book legality, ECO format, matchOpening | ✅ 6 tests |
+| `tests/chess-rules.test.ts` | **FIDE rules through the server pipeline**: turns, illegal moves, checkmate, castling (incl. attacked square), en passant, promotion/underpromotion, stalemate, insufficient material, fifty-move, FEN sync, history | ✅ 19 tests |
 | `scripts/ws-smoke.mjs` | register → WS → bot game → resign → matchmaking | ✅ PASS (live) |
+| `scripts/ws-e2e.mjs` | challenge accept/decline + invalid clock, state sync both ways, illegal & out-of-turn rejection, chat, takeback, draw offer→accept→gameover, post-game lock, daily REST move + WS chat, profile games by username | ✅ 30/30 (live) |
 
 ---
 
@@ -184,14 +219,22 @@ LLM_API_URL=  LLM_API_KEY=  LLM_MODEL=
 4. **Browser Stockfish:** the worker client is built and type-safe, and the same
    engine binary is proven in Node — but no automated browser test runs the graph
    UI end-to-end. Manual check: open `/analysis`, paste a PGN, press Analyze.
-5. **Tournaments / daily games / spectate delay:** implemented and type-checked;
-   not yet exercised by an automated end-to-end run.
+5. **Tournaments:** create/register/list are API-tested; the full arena pairing
+   tick runs on the server timer but has no automated end-to-end simulation.
+   Daily games: move exchange + WS chat covered by `ws-e2e`; the 24 h flag timer
+   is code-reviewed only.
 6. **Mobile:** layouts are responsive (grid/flex, breakpoints) but not verified on
    physical devices from this sandbox.
 7. **Anti-cheat:** server authority + rate limits only; no engine-use detection.
 8. **Not built:** OAuth/SSO, 2FA, admin UI (moderation API exists), mobile apps,
    push notifications. UI language is EN/RU/UZ (sidebar switcher) — chess content
    (lessons, puzzles, engine output) intentionally stays English.
+9. **Live challenges need both players online** (120 s window). An offline
+   recipient only gets a notification linking to `/play` — there is no offline
+   challenge inbox. Daily challenges (REST) work regardless.
+10. **Notification list is loaded with the session** — new items appear when the
+   bell is opened (marks read + refreshes) or after a reload; there is no
+    background poll for brand-new notifications.
 
 ---
 

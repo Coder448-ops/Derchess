@@ -477,6 +477,11 @@ function finishAndBroadcast(
 
 function makeChallenge(conn: Conn, msg: Extract<ClientMsg, { t: "challenge" }>): void {
   if (!conn.userId) return;
+  // live challenges must use a real-time clock (daily games go through REST)
+  const tc = TIME_CONTROLS[msg.timeControl];
+  if (!tc || tc.category === "daily") {
+    return send(conn, { t: "error", message: "Invalid time control for a live challenge." });
+  }
   const db = getDb();
   const target = db
     .prepare("SELECT user_id FROM profiles WHERE lower(username) = lower(?)")

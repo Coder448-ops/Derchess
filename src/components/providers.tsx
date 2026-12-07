@@ -13,6 +13,7 @@ import {
   useState,
 } from "react";
 import { LangProvider } from "@/lib/i18n/provider";
+import { setSoundEnabled } from "@/components/chess/sounds";
 
 export interface RatingsMap {
   [category: string]: {
@@ -110,6 +111,12 @@ export function Providers({ children }: { children: React.ReactNode }) {
   }, []);
 
   const userLang = (user?.settings?.language as string | undefined) ?? null;
+
+  // board sounds follow the persisted preference
+  useEffect(() => {
+    const s = user?.settings;
+    setSoundEnabled(!(s && (s.sound_enabled === 0 || s.sound_enabled === false)));
+  }, [user]);
 
   return (
     <LangProvider userLang={userLang}>

@@ -33,18 +33,17 @@ import {
 } from "lucide-react";
 
 interface Friend {
-  userId: string;
   username: string;
+  displayName: string;
   rating: number;
   isOnline: boolean;
-  lastSeen: number;
-  since: number;
+  title: string | null;
 }
 interface Pending {
-  id: string;
+  id: number;
   username: string;
-  rating: number;
-  direction: "in" | "out";
+  displayName: string;
+  createdAt: number;
 }
 interface Thread {
   id: string;
@@ -86,7 +85,12 @@ function CommunityInner() {
   const { t } = useLang();
   const { user, refresh, toast } = useApp();
   const searchParams = useSearchParams();
-  const [tab, setTab] = useState("friends");
+  const initialTab = searchParams.get("tab");
+  const [tab, setTab] = useState(
+    initialTab === "messages" || initialTab === "clubs" || initialTab === "leaderboard"
+      ? initialTab
+      : "friends"
+  );
   const initialMsg = searchParams.get("msg");
 
   useEffect(() => {
@@ -146,7 +150,7 @@ function FriendsTab({ refresh, toast }: { refresh: () => Promise<void>; toast: (
       const json = await res.json();
       if (json.ok) {
         setFriends(json.data.friends ?? []);
-        setPending(json.data.pending ?? []);
+        setPending(json.data.requests ?? []);
       } else setError(json.error ?? "");
     } catch {
       setError("Failed to load friends.");
@@ -183,7 +187,7 @@ function FriendsTab({ refresh, toast }: { refresh: () => Promise<void>; toast: (
       const res = await fetch("/api/friends", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ action: "request", username }),
+        body: JSON.stringify({ action: "add", username }),
       });
       const json = await res.json();
       if (!json.ok) {
@@ -199,12 +203,19 @@ function FriendsTab({ refresh, toast }: { refresh: () => Promise<void>; toast: (
     }
   }
 
-  async function act(action: string, id: string) {
+  async function act(action: "accept" | "decline" | "remove", id: number | string) {
     try {
+      // NOTE: must match the /api/friends contract exactly
+      const payload =
+        action === "accept"
+          ? { action: "respond", requestId: Number(id), accept: true }
+          : action === "decline"
+            ? { action: "respond", requestId: Number(id), accept: false }
+            : { action: "remove", username: String(id) };
       const res = await fetch("/api/friends", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ action, id }),
+        body: JSON.stringify(payload),
       });
       const json = await res.json();
       if (!json.ok) {
@@ -235,7 +246,7 @@ function FriendsTab({ refresh, toast }: { refresh: () => Promise<void>; toast: (
         ) : (
           <ul className="flex flex-col gap-2">
             {friends.map((f) => (
-              <li key={f.userId} className="panel-soft px-4 py-3 flex items-center gap-3">
+              <li key={f.username} className="panel-soft px-4 py-3 flex items-center gap-3">
                 <span
                   className={`w-2.5 h-2.5 rounded-full shrink-0 ${f.isOnline ? "bg-emerald-glow animate-pulse-soft" : "bg-ink-500"}`}
                 />
@@ -245,8 +256,8 @@ function FriendsTab({ refresh, toast }: { refresh: () => Promise<void>; toast: (
                     {f.username}
                   </Link>
                   <div className="text-xs text-ink-500">
-                    {Math.round(f.rating)} ·{" "}
-                    {f.isOnline ? "online" : `last seen ${new Date(f.lastSeen).toLocaleDateString()}`}
+                    {Math.round(f.rating)} · {f.isOnline ? "online" : "offline"}
+                    {f.title ? ` · ${f.title}` : ""}
                   </div>
                 </div>
                 <Link href={`/play?challenge=${f.username}`} className="btn btn-sm btn-primary">
@@ -255,7 +266,7 @@ function FriendsTab({ refresh, toast }: { refresh: () => Promise<void>; toast: (
                 <button
                   className="btn btn-sm btn-ghost"
                   title="Remove friend"
-                  onClick={() => void act("remove", f.userId)}
+                  onClick={() => void act("remove", f.username)}
                 >
                   ✕
                 </button>
@@ -302,24 +313,18 @@ function FriendsTab({ refresh, toast }: { refresh: () => Promise<void>; toast: (
                 <li key={p.id} className="panel-soft px-3 py-2.5 flex items-center gap-2 text-sm">
                   <Avatar name={p.username} size={26} />
                   <span className="flex-1 text-white truncate">{p.username}</span>
-                  {p.direction === "in" ? (
-                    <>
-                      <button
-                        className="btn btn-sm btn-primary"
-                        onClick={() => void act("accept", p.id)}
-                      >
-                        Accept
-                      </button>
-                      <button
-                        className="btn btn-sm btn-ghost"
-                        onClick={() => void act("decline", p.id)}
-                      >
-                        Decline
-                      </button>
-                    </>
-                  ) : (
-                    <Badge>Pending</Badge>
-                  )}
+                  <button
+                    className="btn btn-sm btn-primary"
+                    onClick={() => void act("accept", p.id)}
+                  >
+                    Accept
+                  </button>
+                  <button
+                    className="btn btn-sm btn-ghost"
+                    onClick={() => void act("decline", p.id)}
+                  >
+                    Decline
+                  </button>
                 </li>
               ))}
             </ul>
@@ -510,8 +515,20 @@ function ClubsTab({ toast }: { toast: (m: string, t?: "success" | "error") => vo
     try {
       const res = await fetch("/api/clubs");
       const json = await res.json();
-      if (json.ok) setClubs(json.data.clubs ?? []);
-      else setError(json.error ?? "");
+      if (json.ok) {
+        // map raw DB rows onto the Club shape used below
+        setClubs(
+          ((json.data.clubs ?? []) as Array<Record<string, unknown>>).map((r) => ({
+            id: String(r.id),
+            name: String(r.name),
+            slug: String(r.slug ?? ""),
+            description: (r.description as string | null) ?? null,
+            members: Number(r.member_count ?? 0),
+            joined: Boolean(r.isMember),
+            ownerId: String(r.owner_id ?? ""),
+          })) as Club[]
+        );
+      } else setError(json.error ?? "");
     } catch {
       setError("Failed to load clubs.");
     }
@@ -526,7 +543,7 @@ function ClubsTab({ toast }: { toast: (m: string, t?: "success" | "error") => vo
       const res = await fetch("/api/clubs", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ action: c.joined ? "leave" : "join", id: c.id }),
+        body: JSON.stringify({ action: c.joined ? "leave" : "join", clubId: c.id }),
       });
       const json = await res.json();
       if (!json.ok) {
