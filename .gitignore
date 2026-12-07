@@ -2,7 +2,8 @@ node_modules/
 .server/
 .next/
 out/
-data/
+data/*
+!data/puzzles.cache.json
 *.db
 *.db-wal
 *.db-shm

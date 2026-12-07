@@ -1,12 +1,26 @@
 import { DatabaseSync } from "node:sqlite";
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import { SCHEMA_SQL } from "./schema";
 
 const DATA_DIR = process.env.DER_CHESS_DATA_DIR || path.join(process.cwd(), "data");
-const DB_PATH =
-  process.env.DATABASE_PATH ||
-  (process.env.NODE_ENV === "test" ? ":memory:" : path.join(DATA_DIR, "derchess.db"));
+
+function resolveDbPath(): string {
+  if (process.env.DATABASE_PATH) return process.env.DATABASE_PATH;
+  if (process.env.NODE_ENV === "test") return ":memory:";
+  const preferred = path.join(DATA_DIR, "derchess.db");
+  try {
+    fs.mkdirSync(path.dirname(preferred), { recursive: true });
+    fs.accessSync(path.dirname(preferred), fs.constants.W_OK);
+    return preferred;
+  } catch {
+    // read-only filesystem (e.g. serverless) — use the temp dir
+    return path.join(os.tmpdir(), "derchess.db");
+  }
+}
+
+const DB_PATH = resolveDbPath();
 
 let db: DatabaseSync | null = null;
 let migrated = false;
