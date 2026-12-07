@@ -190,35 +190,77 @@ LLM_API_URL=  LLM_API_KEY=  LLM_MODEL=
    physical devices from this sandbox.
 7. **Anti-cheat:** server authority + rate limits only; no engine-use detection.
 8. **Not built:** OAuth/SSO, 2FA, admin UI (moderation API exists), mobile apps,
-   i18n beyond the settings field, push notifications.
+   push notifications. UI language is EN/RU/UZ (sidebar switcher) — chess content
+   (lessons, puzzles, engine output) intentionally stays English.
 
 ---
 
-## 6. Production deployment guide
+## 6. Production deployment
 
-### Option A — single Node host (simplest, matches this codebase)
-1. `npm ci && npm run build && npm run start` (start rebuilds `.server/` and serves
-   Next + WebSocket on one port).
-2. Set env: `SESSION_SECRET`, `NODE_ENV=production`, `DATABASE_PATH` on a persistent volume.
-3. Put a TLS proxy (Caddy/nginx/Cloudflare) in front; WebSocket upgrade must be enabled
-   on `/ws`.
-4. Run `npm run seed` once (idempotent).
+### Primary: Render (free) + Backblaze B2 (free) — no credit card required
 
-### Option B — Vercel (Next) + managed services
-- Next routes (`src/app/api/**`) deploy to Vercel as-is.
-- **The WebSocket hub and bot engine need a long-lived Node process** — deploy
-  `server.js` (or `src/realtime`) to a separate Node service (Railway/Fly/Render)
-  and point the client at it (extend `src/lib/realtime/client.ts` with
-  `NEXT_PUBLIC_WS_URL`).
-- Point the API at Postgres by completing the `pg` data-layer port (§5.1) and apply
-  `supabase/migrations/0001_init.sql`.
-- Configure an email provider for verification/reset.
+The canonical deployment runs the **full stack** (`server.js`: Next.js +
+WebSocket realtime + Stockfish bots) on Render's free tier, with **Litestream
+replicating SQLite to Backblaze B2 every 5 seconds** so all data survives
+Render's ephemeral disk (redeploys, restarts, spin-downs).
 
-### Option C — Supabase-managed Postgres + Node service
-- Apply the migration (RLS is deny-by-default; only the service key touches data).
-- Same Node service as Option A with `DATABASE_URL` + `pg` (after the port).
+Verified end-to-end locally against an S3-compatible server: fresh boot →
+register → writes replicate → wipe disk → reboot → account restores and logs
+in; `ws-smoke` passes (matchmaking, bot game, resign, stats) under
+replication; typecheck/tests/build all green.
 
----
+**One-time setup (~10 minutes, both sign-ups are free, no card):**
+
+1. **Backblaze B2** — backblaze.com → *Sign up for B2* (free):
+   - Create a bucket (e.g. `derchess-db`, keep it **private**).
+   - *Bucket → Manage Application Keys → Create New Key* → copy the
+     **keyID** and **applicationKey** (the key is shown only once).
+   - *Bucket → S3 API Endpoint* → copy the endpoint, e.g.
+     `https://s3.us-west-004.backblazeb2.com`.
+2. **Render** — render.com → *Sign Up* with GitHub (no card):
+   - *New → Blueprint* → connect this repository → `render.yaml` is detected.
+   - Fill the prompted env vars:
+     | Var | Value |
+     | --- | --- |
+     | `SESSION_SECRET` | any long random string (`openssl rand -base64 48`) |
+     | `B2_BUCKET` | your bucket name |
+     | `B2_ENDPOINT` | the S3 API endpoint from B2 |
+     | `B2_KEY_ID` | B2 keyID |
+     | `B2_APP_KEY` | B2 applicationKey |
+   - *Apply* → build ≈ 3–5 min → live at `https://derchess-xxxx.onrender.com`.
+
+**How durability works** (`scripts/render-start.sh` + `litestream.yml`):
+- On boot, if `data/derchess.db` is missing, restore from B2
+  (`litestream restore -if-db-not-exists -if-replica-exists`) — idempotent,
+  never clobbers a local database, succeeds on first deploy (empty bucket).
+- Then run the app under `litestream replicate -exec "npm start"`: every write
+  ships to B2 within 5 s, and shutdowns flush first. One full snapshot/day,
+  7-day retention.
+- Recovery point objective: a few seconds of writes on hard kills; zero on
+  graceful shutdown.
+
+**Free-tier limits (honest):**
+- **750 instance-hours/month** ≈ always-on (a 31-day month is 744 h). A
+  keep-alive cron (GitHub Actions, free public repo) pings `/api/health`
+  every 10 minutes so the service never hits the 15-minute spin-down; if it
+  does sleep, the next request wakes it in ~1 min and the database is
+  restored from B2 automatically.
+- **5 GB egress/month**: keep-alive + WAL replication are a few hundred MB
+  per month at this scale; revisit if the database grows past ~50 MB.
+- **512 MB RAM / 0.1 CPU**: Stockfish bots run at reduced strength (moves
+  remain legal and server-validated).
+- **500 build-minutes/month**: each deploy ≈ 3–5 min.
+- Render labels free instances "not for production" — acceptable at this
+  project's scale; upgrading is a plan change with no code modifications.
+
+### Secondary: Vercel (HTTP-only mirror)
+
+`https://derchess.vercel.app` runs the same Next.js app **without**
+`server.js`: pages, REST APIs, puzzles, lessons, analysis, profiles and
+settings all work, but **WebSockets do not exist on Vercel serverless**, so
+Quick Play, Play Computer, live challenges and live notifications are dead
+there, and SQLite is per-lambda (ephemeral). Treat the Render URL as
+canonical; the Vercel deployment is a mirror with those limitations.
 
 ## 7. Roadmap (in priority order)
 
