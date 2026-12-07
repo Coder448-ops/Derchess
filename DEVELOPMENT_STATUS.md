@@ -20,12 +20,32 @@ been verified by tests or a live run._
 | Sessions | Custom HMAC-signed cookie (`dc_session`, 30 days), scrypt password hashing (N=16384) | ✅ |
 | Ratings | Glicko-2, computed **only** on the server after finished games | ✅ unit-tested |
 | Tests | Vitest + `scripts/ws-smoke.mjs` live WebSocket test | ✅ see §5 |
-| Hosting target | Vercel (Next) or any Node host for the combined server; GitHub | ⚠️ deployment guides below, not deployed from this sandbox |
+| Hosting target | Vercel **Hobby (free plan)** + GitHub | ✅ live at https://derchess.vercel.app |
 
 **Server authority:** every move, clock tick, draw/resign/takeback, rating change
 and tournament result is computed in `src/lib/chess/*`, `src/realtime/hub.ts` and
 `src/lib/rating/*`. The browser only submits intents (`{from,to,promotion}`) and
 renders state pushed by the server.
+
+### Zero paid services — no API keys required
+
+The platform runs completely on free resources. **No paid API key is needed for
+any feature**, and none is configured in production:
+
+| Need | Free solution used |
+| --- | --- |
+| Chess engine (bots + analysis) | Stockfish 19 WASM, bundled locally in `public/engine/` (open source) |
+| Puzzle data | Generated locally by `src/lib/puzzles/generator.ts`, committed as `data/puzzles.cache.json` — no third-party puzzle API |
+| Openings / statistics | Openings book in `src/lib/openings/book.ts`; stats computed from games played on this site |
+| AI coach prose | Rule-based by default. Optional self-hosted/free LLM via `LLM_API_URL`/`LLM_API_KEY` — if unset (as in production), the coach still works and only uses local rules; the LLM never supplies chess evaluations |
+| Database | `node:sqlite` (built into Node) locally; Supabase/Postgres is an optional free-tier port, not required |
+| Sessions & auth | Custom HMAC cookie + scrypt — no auth SaaS |
+| Hosting | Vercel Hobby (free plan), GitHub (free) |
+| Fonts / icons / assets | Self-hosted or open-source (Lucide, local styles) — no CDN billing |
+
+Production env vars: only `SESSION_SECRET` (a random secret generated locally,
+not a third-party key). There are no chess.com, Lichess, OpenAI, Anthropic or
+similar API calls anywhere in the codebase.
 
 ---
 
