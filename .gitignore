@@ -1,6 +1,8 @@
 node_modules/
 dist/
 android/
+public/icons/
+public/favicon-32.png
 coverage/
 .vite/
 package-lock.json

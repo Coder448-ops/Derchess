@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Derchess logo">
+  <rect width="512" height="512" rx="112" fill="#0C2A1F"/>
+  <path fill="#F4F8F2" d="M128 428 L128 162 L186 140 L242 76 L268 126 C336 136 384 192 392 270 L392 280 L372 290 L310 300 L302 324 C326 362 332 398 332 428 Z"/>
+  <circle cx="286" cy="200" r="18" fill="#0C2A1F"/>
+</svg>

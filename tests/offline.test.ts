@@ -42,7 +42,14 @@ describe("offline guarantees", () => {
       "public/engine/stockfish-19-lite-single.js",
       "public/engine/stockfish-19-lite-single.wasm",
       "public/icon.svg",
+      "public/logo.svg",
+      "public/icons/icon-192.png",
+      "public/icons/icon-512.png",
+      "public/icons/icon-maskable-192.png",
+      "public/icons/icon-maskable-512.png",
+      "public/icons/apple-touch-icon.png",
       "public/manifest.webmanifest",
+      "scripts/icons.mjs",
     ]) {
       expect(fs.existsSync(path.join(root, file)), file).toBe(true);
     }

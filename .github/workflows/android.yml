@@ -26,6 +26,9 @@ jobs:
       - name: Install dependencies
         run: npm install --no-audit --no-fund
 
+      - name: Generate app icons
+        run: npm run icons
+
       - name: Build offline web app
         run: npm run build
 
@@ -45,6 +48,11 @@ jobs:
         run: |
           npx cap add android
           npx cap sync android
+
+      - name: Apply Derchess launcher icon and splash screen
+        run: |
+          npm run icons
+          ls android/app/src/main/res/mipmap-xxxhdpi
 
       - name: Build debug APK
         run: |
