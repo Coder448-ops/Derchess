@@ -1,38 +1,52 @@
 # Derchess
 
-A complete online chess platform built with Next.js 15, React 19, TypeScript,
-`chess.js`, Stockfish 19 WASM and a WebSocket realtime hub.
+A clean, mobile-first chess app that works fully offline. Built with React, Vite,
+TypeScript, `chess.js`, Stockfish 19 (WASM) and the cburnett piece set.
 
-- **Web (static edition):** https://coder448-ops.github.io/Derchess/
-  Puzzles, lessons, Stockfish analysis, openings and settings work fully in the
-  browser. Online accounts, live play and social features need the full Node
-  server described in [DEVELOPMENT_STATUS.md](DEVELOPMENT_STATUS.md).
-- **Android APK:** see the `apk-latest` GitHub Release on the repository
-  Releases page (built by `.github/workflows/android.yml` with Capacitor).
+- **Web app:** https://coder448-ops.github.io/Derchess/
+- **Android APK:** https://github.com/Coder448-ops/Derchess/releases/download/apk-latest/Derchess.apk
 
-## Local development
+## Features
+
+- **Play Computer** with White, Black or random color and three levels (Easy,
+  Medium, Hard). Stockfish runs in a Web Worker from local files. A small
+  built-in JavaScript engine takes over if the WASM engine cannot start, so
+  the computer always replies.
+- **Two Players** pass-and-play on one phone.
+- **Puzzles:** checkmates, tactics and promotion puzzles with hints. Progress
+  is saved on the device.
+- **Learn:** short lessons with board diagrams, from the board to endgames.
+- **Analysis:** move pieces for both sides and see the engine evaluation and
+  best move.
+- Touch-first board: tap a piece to see legal move dots, tap a target square
+  to move. Coordinates, last move, check and legal captures are highlighted.
+  Castling, en passant and promotion use full `chess.js` rules.
+
+Everything is bundled: no remote fonts, scripts, images or network calls. The
+Android app contains the whole web app and does not load a website.
+
+## Development
 
 ```bash
-npm ci
-npm run dev        # builds .server (WS hub + seeder), runs Next + WS on :3000
-npm run seed       # re-seed achievements/lessons/tournaments/puzzles
-npm test           # vitest
-npm run typecheck  # tsc --noEmit
-npm run build      # production Next build
-npm run build:pages # static export to out/ for GitHub Pages
-```
-
-Environment (`.env.local`, never commit secrets):
-
-```
-SESSION_SECRET=<random 32+ bytes>
-# optional LLM coach prose:
-LLM_API_URL= LLM_API_KEY= LLM_MODEL=
+npm install
+npm run dev        # local dev server
+npm test           # rules, puzzles, lessons, fallback engine, offline checks
+npm run typecheck  # TypeScript check
+npm run build      # production build to dist/
+BASE_PATH=/Derchess npm run build   # GitHub Pages build
 ```
 
 ## Deployments
 
-- GitHub Pages deploys `out/` from `main` via `.github/workflows/pages.yml`.
-- The APK workflow wraps the Pages URL with Capacitor and publishes
-  `Derchess.apk` as a workflow artifact and on the `apk-latest` release.
-- Full-stack hosting (Next.js + WebSocket + SQLite) uses `render.yaml`.
+- `.github/workflows/pages.yml` builds with `BASE_PATH=/Derchess` and deploys
+  `dist/` to GitHub Pages on every push to `main`.
+- `.github/workflows/android.yml` builds the web app, wraps `dist/` with
+  Capacitor, builds a debug APK and publishes it to the `apk-latest` release
+  and as the `derchess-apk` workflow artifact.
+
+## Credits
+
+- Chess rules: [chess.js](https://github.com/jhlywa/chess.js) (BSD-2-Clause)
+- Engine: [Stockfish.js](https://github.com/nmrugg/stockfish.js) 19 lite single
+  (GPLv3)
+- Pieces: cburnett set by Colin M. L. Burnett (from lichess-org/lila)
