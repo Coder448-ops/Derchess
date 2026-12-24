@@ -1,0 +1,28 @@
+# Render Blueprint — full-stack Derchess (Next.js + WebSocket realtime)
+# on Render's free tier. No credit card required.
+#
+# Setup: Render → New → Blueprint → connect this GitHub repo → fill the
+# prompted env vars (SESSION_SECRET, B2_*) → Deploy.
+services:
+  - type: web
+    name: derchess
+    runtime: node
+    plan: free
+    buildCommand: npm ci --include=dev && npm run build
+    startCommand: ./scripts/render-start.sh
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      # cookie HMAC secret — generate: openssl rand -base64 48
+      - key: SESSION_SECRET
+        sync: false
+      # Backblaze B2 (free tier) — continuous SQLite replication
+      - key: B2_BUCKET
+        sync: false
+      - key: B2_ENDPOINT
+        sync: false
+      - key: B2_KEY_ID
+        sync: false
+      - key: B2_APP_KEY
+        sync: false

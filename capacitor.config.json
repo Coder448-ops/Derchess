@@ -1,0 +1,12 @@
+{
+  "appId": "com.derchess.app",
+  "appName": "Derchess",
+  "webDir": "www",
+  "server": {
+    "url": "https://coder448-ops.github.io/Derchess/",
+    "androidScheme": "https"
+  },
+  "android": {
+    "allowMixedContent": false
+  }
+}

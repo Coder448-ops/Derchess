@@ -1,0 +1,22 @@
+# Litestream configuration — continuous SQLite replication to Backblaze B2
+# (free tier, S3-compatible). Values are expanded from the environment at
+# runtime (Render env vars B2_*), so no credentials live in this file.
+#
+# `data/derchess.db` is the same path resolveDbPath() uses (cwd/data/).
+dbs:
+  - path: data/derchess.db
+    replicas:
+      - type: s3
+        bucket: "${B2_BUCKET}"
+        path: derchess/derchess.db
+        endpoint: "${B2_ENDPOINT}"
+        region: "${B2_REGION}"
+        access-key-id: "${B2_KEY_ID}"
+        secret-access-key: "${B2_APP_KEY}"
+        force-path-style: true
+        # ship WAL changes every 5s (RPO ≈ 5s + graceful flush on shutdown)
+        sync-interval: 5s
+        # one full snapshot per day keeps egress within Render's 5 GB/month
+        snapshot-interval: 24h
+        # keep 7 days of history for point-in-time recovery
+        retention: 168h
