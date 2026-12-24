@@ -34,17 +34,23 @@ let currentBest = "";
 let currentPonder = "";
 let startedAt = 0;
 
+const ENGINE_BASE = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
+
 function ensureWorker(): Promise<Worker> {
   if (readyPromise) return readyPromise;
   readyPromise = new Promise((resolve, reject) => {
     try {
-      const w = new Worker("/engine/stockfish-19-lite-single.js");
+      const w = new Worker(`${ENGINE_BASE}/engine/stockfish-19-lite-single.js`);
+      worker = w;
       w.onmessage = (ev: MessageEvent) => {
         const line = String(ev.data ?? "");
         handleLine(line);
       };
       w.onerror = (err) => {
         console.error("[engine] worker error", err);
+        worker = null;
+        readyPromise = null;
+        waiters.length = 0;
         reject(new Error("Engine failed to start"));
       };
       // boot sequence
@@ -113,12 +119,13 @@ function handleLine(line: string): void {
 
 function waitFor(predicate: (line: string) => boolean, timeoutMs: number): Promise<string> {
   return new Promise((resolve, reject) => {
+    let wrapped: (line: string) => void;
     const timer = setTimeout(() => {
       const idx = waiters.findIndex((w) => w.resolve === wrapped);
       if (idx >= 0) waiters.splice(idx, 1);
       reject(new Error("Engine timeout"));
     }, timeoutMs);
-    const wrapped = (line: string) => {
+    wrapped = (line: string) => {
       clearTimeout(timer);
       resolve(line);
     };
@@ -170,11 +177,16 @@ export async function bestMove(fen: string, movetime = 400): Promise<string | nu
 
 export async function stopEngine(): Promise<void> {
   if (worker) {
-    worker.postMessage("quit");
-    worker.terminate();
+    try {
+      worker.postMessage("quit");
+      worker.terminate();
+    } catch {
+      /* ignore */
+    }
     worker = null;
     readyPromise = null;
   }
+  waiters.length = 0;
 }
 
 void worker;

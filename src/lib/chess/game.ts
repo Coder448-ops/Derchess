@@ -491,7 +491,7 @@ export function requestTakeback(gameId: string, actorId: string): TakebackResult
     db.prepare(
       "UPDATE games SET fen = ?, turn = ?, move_count = ?, last_move_at = ? WHERE id = ?"
     ).run(fen, chess.turn(), plyCount, now(), gameId);
-    db.prepare("DELETE FROM rate_limits WHERE key = ?").run(`draw:${gameId}`);
+    db.prepare("DELETE FROM rate_limits WHERE key LIKE ?").run(`draw:${gameId}:%`);
   });
   return { ok: true, game: buildState(getGameRow(gameId)!) };
 }
