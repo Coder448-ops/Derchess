@@ -1,5 +1,4 @@
 import { useEffect, useState } from "react";
-import PieceImage from "../components/Piece";
 import {
   IconArrowRight,
   IconBook,
@@ -12,6 +11,13 @@ import {
 import { PUZZLES } from "../lib/puzzles";
 import { LESSONS } from "../lib/lessons";
 import { getReadLessons, getSolvedPuzzles } from "../lib/storage";
+
+function logoSrc(): string {
+  const env = (import.meta as unknown as { env?: { BASE_URL?: string } }).env;
+  const raw = env?.BASE_URL ?? "/";
+  const base = raw.endsWith("/") ? raw : `${raw}/`;
+  return `${base}logo.svg`;
+}
 
 export default function HomeScreen() {
   const [solved, setSolved] = useState<Record<string, boolean>>({});
@@ -30,7 +36,7 @@ export default function HomeScreen() {
       <header className="home-header">
         <div className="brand">
           <span className="brand-mark">
-            <PieceImage type="n" color="w" />
+            <img src={logoSrc()} alt="Derchess logo" className="brand-logo" />
           </span>
           <div>
             <div className="brand-name">Derchess</div>
