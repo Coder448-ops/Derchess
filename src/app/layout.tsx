@@ -3,6 +3,8 @@ import "./globals.css";
 import { Providers } from "@/components/providers";
 import { AppShell } from "@/components/shell/AppShell";
 
+const basePath = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
+
 export const metadata: Metadata = {
   title: {
     default: "Derchess — Play Chess Online",
@@ -10,7 +12,8 @@ export const metadata: Metadata = {
   },
   description:
     "Derchess is a complete online chess platform: live games, puzzles, lessons, analysis, tournaments and more.",
-  manifest: "/manifest.webmanifest",
+  manifest: `${basePath}/manifest.webmanifest`,
+  icons: { icon: `${basePath}/icon.svg` },
 };
 
 export const viewport: Viewport = {

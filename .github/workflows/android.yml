@@ -1,0 +1,68 @@
+name: Build Android APK
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - uses: android-actions/setup-android@v3
+
+      - name: Install Android SDK packages
+        run: |
+          yes | sdkmanager --licenses > /dev/null 2>&1 || true
+          sdkmanager "platform-tools" "platforms;android-35" "build-tools;35.0.0"
+
+      - name: Install Capacitor
+        run: npm install --no-save @capacitor/core@^7 @capacitor/cli@^7 @capacitor/android@^7
+
+      - name: Generate Android project
+        run: |
+          npx cap add android
+          npx cap sync android
+
+      - name: Build debug APK
+        run: |
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon
+
+      - name: Collect APK
+        run: |
+          mkdir -p dist
+          cp android/app/build/outputs/apk/debug/app-debug.apk dist/Derchess.apk
+          ls -lh dist/Derchess.apk
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: derchess-apk
+          path: dist/Derchess.apk
+
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: apk-latest
+          name: Derchess Android APK
+          body: |
+            Debug-signed Android APK of Derchess, built automatically by GitHub Actions.
+            It wraps the web app at https://coder448-ops.github.io/Derchess/.
+          files: dist/Derchess.apk
+          fail_on_unmatched_files: true
+          overwrite_files: true
+          make_latest: true

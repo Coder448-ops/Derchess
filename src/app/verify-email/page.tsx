@@ -1,12 +1,18 @@
+"use client";
+
+import { Suspense } from "react";
+import { useSearchParams } from "next/navigation";
 import { VerifyEmailForm } from "@/components/AuthForm";
 
-export const metadata = { title: "Verify email" };
+function Inner() {
+  const params = useSearchParams();
+  return <VerifyEmailForm token={params.get("token") ?? ""} />;
+}
 
-export default async function VerifyEmailPage({
-  searchParams,
-}: {
-  searchParams: Promise<{ token?: string }>;
-}) {
-  const sp = await searchParams;
-  return <VerifyEmailForm token={sp.token ?? ""} />;
+export default function VerifyEmailPage() {
+  return (
+    <Suspense>
+      <Inner />
+    </Suspense>
+  );
 }

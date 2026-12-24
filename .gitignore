@@ -11,6 +11,8 @@ data/*
 .env.local
 .env*.local
 coverage/
+android/
+.pages-stash-*/
 *.tsbuildinfo
 next-env.d.ts
 .DS_Store
