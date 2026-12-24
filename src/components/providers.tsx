@@ -14,6 +14,11 @@ import {
 } from "react";
 import { LangProvider } from "@/lib/i18n/provider";
 import { setSoundEnabled } from "@/components/chess/sounds";
+import { installStaticApi } from "@/lib/static-mode";
+
+if (process.env.NEXT_PUBLIC_STATIC_MODE === "1") {
+  installStaticApi();
+}
 
 export interface RatingsMap {
   [category: string]: {
@@ -111,6 +116,7 @@ export function Providers({ children }: { children: React.ReactNode }) {
   }, []);
 
   const userLang = (user?.settings?.language as string | undefined) ?? null;
+  const staticMode = process.env.NEXT_PUBLIC_STATIC_MODE === "1";
 
   // board sounds follow the persisted preference
   useEffect(() => {
@@ -121,6 +127,15 @@ export function Providers({ children }: { children: React.ReactNode }) {
   return (
     <LangProvider userLang={userLang}>
       <AppCtx.Provider value={{ user, loading, refresh, setUser, toast, toasts, dismissToast }}>
+        {staticMode && (
+          <div className="fixed bottom-16 lg:bottom-4 left-1/2 -translate-x-1/2 z-[70] panel px-4 py-2.5 text-xs text-ink-300 w-[92vw] max-w-xl text-center shadow-lift">
+            <span className="text-[10px] font-semibold uppercase tracking-wide px-1.5 py-0.5 rounded bg-emerald-brand/15 text-emerald-glow mr-1.5">
+              Offline edition
+            </span>
+            Puzzles, lessons, analysis and openings run in your browser. Online play and accounts
+            need the full Derchess server.
+          </div>
+        )}
         {children}
       </AppCtx.Provider>
     </LangProvider>
