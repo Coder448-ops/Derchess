@@ -261,8 +261,6 @@ button:disabled {
   width: 42px;
   height: 42px;
   border-radius: 13px;
-  background: linear-gradient(160deg, #2f8f5b, #123a27);
-  border: 1px solid rgba(74, 222, 128, 0.35);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -270,10 +268,11 @@ button:disabled {
   box-shadow: 0 6px 16px rgba(0, 0, 0, 0.35);
 }
 
-.brand-mark .piece {
-  width: 30px;
-  height: 30px;
-  filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.4));
+.brand-logo {
+  width: 42px;
+  height: 42px;
+  display: block;
+  border-radius: 9px;
 }
 
 .brand-name {
