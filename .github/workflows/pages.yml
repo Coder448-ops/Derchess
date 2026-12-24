@@ -22,15 +22,15 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-          cache: npm
-      - run: npm ci
-      - run: npm run build:pages
+      - run: npm install --no-audit --no-fund
+      - run: npm run build
         env:
-          NEXT_PUBLIC_BASE_PATH: /Derchess
+          BASE_PATH: /Derchess
+      - run: touch dist/.nojekyll
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: out
+          path: dist
 
   deploy:
     needs: build
