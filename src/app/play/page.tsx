@@ -303,7 +303,7 @@ export default function PlayPage() {
                 ))}
               </div>
               <div className="flex flex-wrap gap-2 mb-4">
-                {LIVE_TCS.filter((t) => !t.key.startsWith("1")).map((tc) => (
+                {LIVE_TCS.filter((t) => t.cat !== "Bullet").map((tc) => (
                   <button
                     key={tc.key}
                     onClick={() => setBotTc(tc.key)}
@@ -473,7 +473,7 @@ function FriendsList({ onChallenge }: { onChallenge: (username: string) => void 
   return (
     <ul className="flex flex-col gap-2">
       {friends.slice(0, 8).map((f) => (
-        <li key={f.username} className="flex items-center justify-between panel-soft px-3.5 py-2.5">
+        <li key={f.username} className="flex items-center justify-between panel-soft px-3 py-2.5">
           <span className="flex items-center gap-2 text-sm">
             <span
               className={`w-2 h-2 rounded-full ${f.isOnline ? "bg-emerald-glow" : "bg-ink-500"}`}
